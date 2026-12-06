@@ -14,15 +14,59 @@ test('安装文件与模块源码一致，入口、版本号和单次初始化�
     assert.equal((script.match(/\/\/ NEK_ENHANCEMENTS_END/g) || []).length, 1);
     assert.equal((script.match(/nekEnhancements\.init\(\);/g) || []).length, 1);
     assert.equal((script.match(/function \(\) \{ nekEnhancements\.decorate\(\); \}/g) || []).length, 1);
-    assert.match(script, /@version\s+1\.58\.9\n/);
-    assert.match(script, /@description\s+v1\.58\.9：/);
-    assert.match(script, /const CURRENT_VERSION = '1\.58\.9';/);
+    assert.match(script, /@version\s+1\.59\.1\n/);
+    assert.match(script, /@description\s+v1\.59\.1：/);
+    assert.match(script, /const CURRENT_VERSION = '1\.59\.1';/);
     // 物品菜单「库存核算」入口与选择物品浮层共用原料提示（防止再次漏接）
     assert.match(script, /if \(addedNow\) showInventoryAddedInfo\(uid, id, addedNow\.qty, addedNow\.price, addedNow\.sourceKind\)/);
     assert.match(script, /function cloudChoice\(title, message, confirmText, cancelText\)/);
     assert.match(script, /async function cloudApply\(p, uid\)/);
     assert.doesNotMatch(script, /const useCloud = window\.confirm\(/);
     assert.doesNotThrow(() => new vm.Script(script));
+});
+
+test('经验效率/目标等级/快捷按钮四类界面共用组件，满级保留可执行次数', () => {
+    const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8');
+    const count = re => (script.match(re) || []).length;
+    // 公共组件各只有一份
+    assert.equal(count(/function bindTargetCalc\(/g), 1);
+    assert.equal(count(/function syncEffBlock\(/g), 1);
+    assert.equal(count(/function upsertQuickBtn\(/g), 1);
+    assert.equal(count(/function inventoryTimesFrom\(/g), 1);
+    assert.equal(count(/function clearCalcUI\(/g), 1);
+    // 行动弹窗（采集/生产/烹饪）与炼金界面都调用同一套组件
+    assert.equal(count(/syncEffBlock\(\{/g), 2);
+    assert.equal(count(/levelButtonTitle\(/g), 3);
+    assert.equal(count(/inventoryButtonTitle\(/g), 3);
+    assert.equal(count(/'<div class="nek-eff-row nek-target-row">'/g), 1);
+    assert.equal(count(/className = 'btn quick-set nek-inv-btn'/g), 0);
+    // 满级：炼金不再提前 return；隐藏计算模块与升级按钮，但可执行次数按钮仍以 ∞ 为锚点生成
+    assert.doesNotMatch(script, /if \(!\(info8\.nextLevelRemainExp > 0\)\) \{[\s\S]{0,400}return;/);
+    assert.match(script, /if \(!isMaxLevel && perEff > 0\) \{[\s\S]{0,400}upsertQuickBtn/);
+    assert.match(script, /if \(lvlBtn\) lvlBtn\.after\(btn\);[\s\S]{0,120}else bInf\.before\(btn\)/);
+    assert.equal(count(/withTarget: !isMaxLevel/g), 2);
+    // 点击计算读实时口径，并保留行动面板复用时的越级动态判定
+    assert.match(script, /typeof eff\._nekOverHintFn === 'function'/);
+    assert.match(script, /overHintFn: function \(\) \{[\s\S]{0,300}getOverLevelState\(action\)/);
+});
+
+test('游戏 v1205 更新适配：error 对象摊平、收菜判断兼容新版地块结构', () => {
+    const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8');
+    const count = re => (script.match(re) || []).length;
+    // 服务端 error 回包对象不再直接拼成 [object Object]
+    assert.equal(count(/function installServerErrorFormatter\(/g), 1);
+    assert.equal(count(/installServerErrorFormatter\(\);/g), 1);
+    assert.match(script, /MSG\.handlers\.error = wrapped;/);
+    assert.match(script, /typeof c !== 'object'\) return String\(c\);/);
+    // 骨架补齐新版游戏 state 成员，避免收获/土壤消息处理中断
+    assert.match(script, /view: 'self', activePlanetId: null, accordionInit: true,/);
+    assert.match(script, /updateFarmSoil: function \(\) \{ \}/);
+    // 地块数组/对象双兼容，成熟判断含 growth_progress
+    assert.equal(count(/function plotList\(farm\)/g), 1);
+    assert.match(script, /if \(p && typeof p === 'object'\) return Object\.values\(p\);/);
+    assert.match(script, /if \(Number\(pd\.growth_progress\) >= 1\) return true;/);
+    // 收获成果数量只累加有限数值，防止 [object Object] 混入通知
+    assert.match(script, /if \(!Number\.isFinite\(id\) \|\| !Number\.isFinite\(qty\)\) return;/);
 });
 
 test('自动收菜按钮进度改 CSS 动画，无 rAF 逐帧写背景', () => {
@@ -98,7 +142,7 @@ test('云同步模块已注入：端点、限流、登录页停同步、二选�
     assert.match(script, /day: fishLocalDay\(\)/);
     // 启动：4 个 init 在前立即执行，pull 绑定 toolbar-container，不阻塞加载
     assert.match(script, /function bootWithCloud\(\)/);
-    assert.match(script, /nekEnhancements\.init\(\);\s*initHarvest\(\);[\s\S]{0,1800}await cloud\.bootPull\(\)/);
+    assert.match(script, /nekEnhancements\.init\(\);[\s\S]{0,200}initHarvest\(\);[\s\S]{0,1800}await cloud\.bootPull\(\)/);
     assert.match(script, /await cloud\.bootPull\(\);[\s\S]{0,120}finally \{ bootPullBusy = false; cloud\.booting = false; \}/);
     // pull 绑定 toolbar-container：出现/重建发一次 GET，同一节点只拉一次，回退清空 token
     assert.match(script, /function bootPullOnToolbar\(delay\)/);

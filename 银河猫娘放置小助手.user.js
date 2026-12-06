@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         银河猫娘放置小助手
 // @namespace    https://nekoidle.com/
-// @version      1.58.9
-// @description  v1.58.9：修复从物品菜单「库存核算」加入账本时未弹出原料提示浮窗——该入口与「选择物品」浮层统一提示直接生产原料并支持一键加入。v1.58.8——库存核算物品名复用游戏原生悬浮说明与点击菜单，三角独立热区扩大；单价浮窗中间按钮改「清空」——仅清单价数据、保留批次与预警；加入核算后浮窗提示直接生产原料并支持一键加入；云同步二选一改用游戏内浮窗替代系统弹窗。v1.58.7——生产回包 remove 按背包堆叠 ID 反查真实用料——替换食材/多倍行动不再误用配方原物品或把堆叠 ID 当物品 ID；记账时机与差额口径不变。v1.58.6——移植远端逐层补货计划——库存核算页新增「查看补货计划」，按双阈值汇总预警物品，递归展开配方并合并建议采购/计划生产/需自行获取数量。v1.58.5——修正手动价语义——仅生产成品手动录入的综合单价锁定，生产消耗批次的手动价参与上游价重算。v1.58.4——成品综合单价悬浮显示完整价格计算公式；预警浮窗拆为数值与当日峰值百分比双条件，均为 0 关闭。v1.58.3——生产成品改为一个队列一条批次，材料跨种类/跨批次成本合计后除以总产出得综合单价；旧拆分批次自动合并；缺报价与补录重算按队列生效。v1.58.2——库存核算新增清空数据按钮、移除物品无需二次确认；缺报价与补录重算支持历史批次（按同队列消耗反推来源）。v1.58.1——库存核算不再自动纳入新进仓库物品；生产成品按 FIFO 来源批次拆分单价，缺价显示「XX物品缺报价」并在补录后自动重算，手动录入价优先。v1.58.0——修复生产账本补记反复触发云同步（低优先级合并 + 相同内容不重复上传）；库存核算标签前置并修复物品详情跳转；展开斑马纹悬浮查看批次细节；物品列收窄一半、预警列后加删除按钮；队列按钮行新增库存提醒按钮。v1.57.0——新增库存核算页（成本核算页第二标签）——按「初始库存（仓库无货填0）+ 借贷流水」记账，批次明细逐列对齐、初始库存置顶、借/贷方向标注、预警列显示实时比例，市场分类筛选+搜索选物品，市场交易与历史记录标记式校验，流水保留最近200条并纳入云同步；物品菜单「库存成本」改为「库存核算」跳转。v1.56.0——修复部分成交收购单的库存成本——结算项自带 side/price，改为直接按结算项的求购单价核算（side=2 入库、item=1 金币找零排除），分批成交分别点领取各自按该批成交价入库加权，不再依赖订单列表。v1.55.0——挂单收购物品后库存成本不更新修复：挂单成交先进结算池、领取才入库，领取时按结算 order_id 从订单取真实成交价，入库回包按该价加权（本地有库存但未录成本时直接采用成交价）；移除挂单回包误清空暂存单价与 120 秒过期限制。v1.54.0——成本核算材料树复用游戏原生交互——悬浮材料名显示物品文字说明、点击弹出原生物品菜单（含查看辞典/兑换/库存成本）；成本核算清单与库存成本数据的写入纳入云同步标记（增改条目、录入/清空库存成本、市场买入加权后立即触发上传），不再依赖其他操作顺带上传。v1.53.0——成本核算卡片展开标题左侧加三角指示（展开后旋转）；市场详情只对生产/烹饪成品显示「精算」按钮；成本核算（侧栏入口+精算）改为独立设置开关并纳入云同步；烹饪/生产/采集列表优化、点金辅助、农业辅助五项合并为设置页「生产采集界面优化」一个开关。v1.52.0——库存成本输入限两位小数；小计括号差额为 +0 时不显示；成本核算清单与库存成本纳入云同步（整份覆盖、归一化比对）；云同步改为连续 3 条修改或停止修改 5 秒后上传，云端旧脚本无法本地覆盖的字段暂存并在上传时原样带回。v1.51.0——成本核算卡片改为「直接买入材料」「从基础原料制作」两个可展开块——前者仅列一层直接材料、含库存成本列与按出售/收购小计的括号差额（正数绿字、负数红字），后者列完整逐层树、无库存成本列与括号；展开状态跨重绘保留。v1.50.0——修复小计括号差额：中间产物自身录有库存成本时按它核算，不再误展开子节点显示 +0；成本核算页改为复用主脚本行情 API（含 v1.44.4 单物品强刷修复），缺报价材料恢复行情后自动重绘，不再另拉全量快照自造取数。v1.49.0——修复替换食材按钮尺寸（不再覆盖原生 .btn 字号/内边距）；「仓库成本」改名「库存成本」，录入浮窗改确定/清空/取消三按钮；悬停物品行情新增库存成本行；成本表用量并入材料列（x数字）、第二列改库存成本，最终小计括号显示市场小计−库存合计差额。v1.48.0——物品菜单新增彩色像素图标「仓库成本」（背包无该物品时隐藏，录入浮窗默认填左一价，确定保存、点外部关闭），市场买入后按库存与成交价加权更新本地成本；替换食材按钮与删除按钮等高；面包等战斗掉落物改标「战斗掉落」。v1.47.1——修复成本核算侧栏图标显示样式差异、精算按钮样式，选择浮层筛选点击消失与图标重叠（全部档不显示第二层），采集/掉落类食材误标「配方不可用」，替换食材改用游戏原生选择界面。v1.47.0——成本核算界面改炼金式两层筛选图标网格（全部/生产/烹饪各四分支）；侧栏入口换趋势图表图标；市场详情收藏旁新增「精算」按钮一键加入/剔除清单；成本核算支持烹饪配方与「食材重构」替代食材（研究 126 解锁后显示替换按钮）。v1.46.2——修复全量市场快照漏物品（如无卖单的松露意面）时误判「暂无市场行情」——缺底数先走单物品强刷确认，失败延时重试，快照到达后恢复同物品其他等级。v1.46.1——统一成本核算入口的侧栏文字样式，并换用表格图标。v1.46.0——成本核算支持自选清单与宽屏双列。v1.45.2——收紧成本表，材料用量与双侧报价分列对齐。v1.45.1——修复成本核算页展开长配方后无法滚动的问题。v1.45.0——新增奇点科技生产成本核算，可逐层展开至采集和梳毛原料。v1.44.3——修复云同步开关与预约恢复、研究账号切换、定时钓鱼队列恢复及构建校验。v1.44.2——修复研究队列云同步「已完成研究复活」竞态——云端旧队列覆盖本地时，按游戏实时等级过滤掉目标已达成的条目（与 plan()/settleSubmitted 同口径，含正在研究任务 +1），比对时同口径过滤避免每次刷新误报覆盖。v1.44.1——toolbar「手动云同步」按钮改为与签到按钮同款青色发光样式（文字由「同步」改「手动云同步」）。v1.44.0——云同步新增市场「我的收藏」同步（localStorage.favorite 的 itemId 数组，归一化去重排序后入 payload；挂钩 Utils.setData 自动上传；云端覆盖前弹窗对比两端收藏数量由用户决定整份覆盖）+ toolbar 签到按钮旁新增「同步」按钮（仅上传本地到云端，不拉取）。v1.43.7——修复刷新时误报「云端已覆盖本地」——开关按脚本真实语义归一化比对（null 或 1 都=开、0=关），null 与 1 不再判为不同；研究按钮缺料红框内发光改呼吸动画。v1.43.6——研究队列按钮缺料提示——队首材料确实不足（复用研究队列已有的 researchStatus 判定）时，快捷按钮红边框 + 红色内发光、字保持黑色，title 补注「队首材料不足，等待补充」。v1.43.5——pull 绑定到游戏主界面顶栏 toolbar-container——进入游戏（含刷新、回退登录页后重新进入）时各发一次 GET，同一节点只拉一次、回退清空以允许再拉；服务端 GET/GET 与 PUT/PUT 各自 2 秒限流、两者互不干扰。v1.43.4——修复刷新不发 pull：从 document-idle 延后到主界面就绪后再拉。v1.43.3——云同步 uid 安全加固——覆盖/上传前实时校验当前游戏玩家 uid（pull 请求前后双闸、push 上传前后双闸、flush 检测账号切换丢弃旧状态），防止 A 回退登录页后 B 登录被 A 的云端配置串号覆盖。v1.43.2——云同步与脚本加载并行——4 个 init 立即执行不等网络，服务端不可达/挂起都不影响加载（单次请求 3 秒超时）；启动只 pull 不 push，拉取后与本地比对，一致不覆盖不通知，仅云端覆盖本地 / push 成功 / push 失败三类用通知栏反馈；回退登录页不 push、不 pull；未登录不同步、不等待 uid；设置页云同步开关，本地设置/研究队列/钓鱼预约变化时 2 秒节流自动上传；首次开启云端有数据则二选一，无数据静默启用；钓鱼预约新增 day 日期字段跨日不同步；队列条目去 submitted、本地租约不进 payload；明文 JSON + XOR/Base64 混淆传输。自动收菜按钮 60 秒往返进度 CSS keyframes 动画；研究队列（预留材料与自动结算）、自动接受任务/领奖、市场行情、采集/生产/烹饪详情优化、防呆设置、点金辅助、农业辅助（自动收菜+好友农场预览）、检查更新、定时钓鱼、炼金经验效率与越级计算等，详见脚本正文。
+// @version      1.59.1
+// @description  v1.59.1：适配游戏 v1205 更新——服务端 error 对象回包摊平成可读文案，消除红字 error:[object Object]；自动收菜补齐新版种植状态字段并兼容数组/对象地块，成熟判断按 mature_at/growth_progress 双口径；收获成果数量只累加有限数值。v1.59.0——采集/生产/烹饪/炼金共用经验效率、目标等级计算与快捷按钮组件，删除重复实现；满级隐藏计算模块与升级次数按钮，保留背包可执行次数按钮。v1.58.9——修复从物品菜单「库存核算」加入账本时未弹出原料提示浮窗——该入口与「选择物品」浮层统一提示直接生产原料并支持一键加入。v1.58.8——库存核算物品名复用游戏原生悬浮说明与点击菜单，三角独立热区扩大；单价浮窗中间按钮改「清空」——仅清单价数据、保留批次与预警；加入核算后浮窗提示直接生产原料并支持一键加入；云同步二选一改用游戏内浮窗替代系统弹窗。v1.58.7——生产回包 remove 按背包堆叠 ID 反查真实用料——替换食材/多倍行动不再误用配方原物品或把堆叠 ID 当物品 ID；记账时机与差额口径不变。v1.58.6——移植远端逐层补货计划——库存核算页新增「查看补货计划」，按双阈值汇总预警物品，递归展开配方并合并建议采购/计划生产/需自行获取数量。v1.58.5——修正手动价语义——仅生产成品手动录入的综合单价锁定，生产消耗批次的手动价参与上游价重算。v1.58.4——成品综合单价悬浮显示完整价格计算公式；预警浮窗拆为数值与当日峰值百分比双条件，均为 0 关闭。v1.58.3——生产成品改为一个队列一条批次，材料跨种类/跨批次成本合计后除以总产出得综合单价；旧拆分批次自动合并；缺报价与补录重算按队列生效。v1.58.2——库存核算新增清空数据按钮、移除物品无需二次确认；缺报价与补录重算支持历史批次（按同队列消耗反推来源）。v1.58.1——库存核算不再自动纳入新进仓库物品；生产成品按 FIFO 来源批次拆分单价，缺价显示「XX物品缺报价」并在补录后自动重算，手动录入价优先。v1.58.0——修复生产账本补记反复触发云同步（低优先级合并 + 相同内容不重复上传）；库存核算标签前置并修复物品详情跳转；展开斑马纹悬浮查看批次细节；物品列收窄一半、预警列后加删除按钮；队列按钮行新增库存提醒按钮。v1.57.0——新增库存核算页（成本核算页第二标签）——按「初始库存（仓库无货填0）+ 借贷流水」记账，批次明细逐列对齐、初始库存置顶、借/贷方向标注、预警列显示实时比例，市场分类筛选+搜索选物品，市场交易与历史记录标记式校验，流水保留最近200条并纳入云同步；物品菜单「库存成本」改为「库存核算」跳转。v1.56.0——修复部分成交收购单的库存成本——结算项自带 side/price，改为直接按结算项的求购单价核算（side=2 入库、item=1 金币找零排除），分批成交分别点领取各自按该批成交价入库加权，不再依赖订单列表。v1.55.0——挂单收购物品后库存成本不更新修复：挂单成交先进结算池、领取才入库，领取时按结算 order_id 从订单取真实成交价，入库回包按该价加权（本地有库存但未录成本时直接采用成交价）；移除挂单回包误清空暂存单价与 120 秒过期限制。v1.54.0——成本核算材料树复用游戏原生交互——悬浮材料名显示物品文字说明、点击弹出原生物品菜单（含查看辞典/兑换/库存成本）；成本核算清单与库存成本数据的写入纳入云同步标记（增改条目、录入/清空库存成本、市场买入加权后立即触发上传），不再依赖其他操作顺带上传。v1.53.0——成本核算卡片展开标题左侧加三角指示（展开后旋转）；市场详情只对生产/烹饪成品显示「精算」按钮；成本核算（侧栏入口+精算）改为独立设置开关并纳入云同步；烹饪/生产/采集列表优化、点金辅助、农业辅助五项合并为设置页「生产采集界面优化」一个开关。v1.52.0——库存成本输入限两位小数；小计括号差额为 +0 时不显示；成本核算清单与库存成本纳入云同步（整份覆盖、归一化比对）；云同步改为连续 3 条修改或停止修改 5 秒后上传，云端旧脚本无法本地覆盖的字段暂存并在上传时原样带回。v1.51.0——成本核算卡片改为「直接买入材料」「从基础原料制作」两个可展开块——前者仅列一层直接材料、含库存成本列与按出售/收购小计的括号差额（正数绿字、负数红字），后者列完整逐层树、无库存成本列与括号；展开状态跨重绘保留。v1.50.0——修复小计括号差额：中间产物自身录有库存成本时按它核算，不再误展开子节点显示 +0；成本核算页改为复用主脚本行情 API（含 v1.44.4 单物品强刷修复），缺报价材料恢复行情后自动重绘，不再另拉全量快照自造取数。v1.49.0——修复替换食材按钮尺寸（不再覆盖原生 .btn 字号/内边距）；「仓库成本」改名「库存成本」，录入浮窗改确定/清空/取消三按钮；悬停物品行情新增库存成本行；成本表用量并入材料列（x数字）、第二列改库存成本，最终小计括号显示市场小计−库存合计差额。v1.48.0——物品菜单新增彩色像素图标「仓库成本」（背包无该物品时隐藏，录入浮窗默认填左一价，确定保存、点外部关闭），市场买入后按库存与成交价加权更新本地成本；替换食材按钮与删除按钮等高；面包等战斗掉落物改标「战斗掉落」。v1.47.1——修复成本核算侧栏图标显示样式差异、精算按钮样式，选择浮层筛选点击消失与图标重叠（全部档不显示第二层），采集/掉落类食材误标「配方不可用」，替换食材改用游戏原生选择界面。v1.47.0——成本核算界面改炼金式两层筛选图标网格（全部/生产/烹饪各四分支）；侧栏入口换趋势图表图标；市场详情收藏旁新增「精算」按钮一键加入/剔除清单；成本核算支持烹饪配方与「食材重构」替代食材（研究 126 解锁后显示替换按钮）。v1.46.2——修复全量市场快照漏物品（如无卖单的松露意面）时误判「暂无市场行情」——缺底数先走单物品强刷确认，失败延时重试，快照到达后恢复同物品其他等级。v1.46.1——统一成本核算入口的侧栏文字样式，并换用表格图标。v1.46.0——成本核算支持自选清单与宽屏双列。v1.45.2——收紧成本表，材料用量与双侧报价分列对齐。v1.45.1——修复成本核算页展开长配方后无法滚动的问题。v1.45.0——新增奇点科技生产成本核算，可逐层展开至采集和梳毛原料。v1.44.3——修复云同步开关与预约恢复、研究账号切换、定时钓鱼队列恢复及构建校验。v1.44.2——修复研究队列云同步「已完成研究复活」竞态——云端旧队列覆盖本地时，按游戏实时等级过滤掉目标已达成的条目（与 plan()/settleSubmitted 同口径，含正在研究任务 +1），比对时同口径过滤避免每次刷新误报覆盖。v1.44.1——toolbar「手动云同步」按钮改为与签到按钮同款青色发光样式（文字由「同步」改「手动云同步」）。v1.44.0——云同步新增市场「我的收藏」同步（localStorage.favorite 的 itemId 数组，归一化去重排序后入 payload；挂钩 Utils.setData 自动上传；云端覆盖前弹窗对比两端收藏数量由用户决定整份覆盖）+ toolbar 签到按钮旁新增「同步」按钮（仅上传本地到云端，不拉取）。v1.43.7——修复刷新时误报「云端已覆盖本地」——开关按脚本真实语义归一化比对（null 或 1 都=开、0=关），null 与 1 不再判为不同；研究按钮缺料红框内发光改呼吸动画。v1.43.6——研究队列按钮缺料提示——队首材料确实不足（复用研究队列已有的 researchStatus 判定）时，快捷按钮红边框 + 红色内发光、字保持黑色，title 补注「队首材料不足，等待补充」。v1.43.5——pull 绑定到游戏主界面顶栏 toolbar-container——进入游戏（含刷新、回退登录页后重新进入）时各发一次 GET，同一节点只拉一次、回退清空以允许再拉；服务端 GET/GET 与 PUT/PUT 各自 2 秒限流、两者互不干扰。v1.43.4——修复刷新不发 pull：从 document-idle 延后到主界面就绪后再拉。v1.43.3——云同步 uid 安全加固——覆盖/上传前实时校验当前游戏玩家 uid（pull 请求前后双闸、push 上传前后双闸、flush 检测账号切换丢弃旧状态），防止 A 回退登录页后 B 登录被 A 的云端配置串号覆盖。v1.43.2——云同步与脚本加载并行——4 个 init 立即执行不等网络，服务端不可达/挂起都不影响加载（单次请求 3 秒超时）；启动只 pull 不 push，拉取后与本地比对，一致不覆盖不通知，仅云端覆盖本地 / push 成功 / push 失败三类用通知栏反馈；回退登录页不 push、不 pull；未登录不同步、不等待 uid；设置页云同步开关，本地设置/研究队列/钓鱼预约变化时 2 秒节流自动上传；首次开启云端有数据则二选一，无数据静默启用；钓鱼预约新增 day 日期字段跨日不同步；队列条目去 submitted、本地租约不进 payload；明文 JSON + XOR/Base64 混淆传输。自动收菜按钮 60 秒往返进度 CSS keyframes 动画；研究队列（预留材料与自动结算）、自动接受任务/领奖、市场行情、采集/生产/烹饪详情优化、防呆设置、点金辅助、农业辅助（自动收菜+好友农场预览）、检查更新、定时钓鱼、炼金经验效率与越级计算等，详见脚本正文。
 // @author       一心不乱
 // @match        https://nekoidle.com/*
 // @match        https://nekoidle.net/*
@@ -2017,12 +2017,161 @@
             }
         }, true);
 
+        // ---------------- 经验效率 / 升级次数 / 可执行次数：采集·生产·烹饪·炼金共用 ----------------
+        // 四类界面只是数据源不同（行动弹窗 DOM 文本 / 炼金卡片 DOM），三个按钮与计算块的行为完全一致，
+        // 统一在此实现，避免两处重复维护。满级时只隐藏「目标等级计算」与「升下一级次数」，
+        // 「背包可执行次数」与等级无关，始终保留。
+        function levelData() {
+            const table = (typeof Data !== 'undefined' && Array.isArray(Data.expTable)) ? Data.expTable : null;
+            const max = (typeof game !== 'undefined' && game.character && game.character.max_level) || (table ? table.length : 0);
+            return { table: table, max: max };
+        }
+
+        // 统一清理本组件插入的节点（总开关/推算开关关闭、设置切换时调用）
+        function clearCalcUI(root) {
+            (root || document).querySelectorAll('.nek-lvl-btn, .nek-inv-btn, .nek-eff-block')
+                .forEach(function (b) { b.remove(); });
+        }
+
+        // 快捷按钮创建/复用：点击写入执行次数；逐次比较文案，避免无谓 DOM 重绘
+        function upsertQuickBtn(rep, cls, value, title, input, place, extraCls) {
+            const text = String(value);
+            let btn = rep.querySelector('.' + cls);
+            if (!btn) {
+                btn = document.createElement('div');
+                btn.className = 'btn quick-set ' + cls + (extraCls ? ' ' + extraCls : '');
+                btn.addEventListener('click', function () {
+                    input.value = btn.dataset.nekTimes;   // 与原生 quick-set 一致：直接赋值
+                });
+                place(btn);
+            }
+            if (btn.dataset.nekTimes !== text || btn.textContent !== text || btn.title !== title) {
+                btn.textContent = text;
+                btn.title = title;
+                btn.dataset.nekTimes = text;
+            }
+            return btn;
+        }
+
+        function removeQuickBtn(rep, cls) {
+            const btn = rep.querySelector('.' + cls);
+            if (btn) btn.remove();
+        }
+
+        function levelButtonTitle(times, remain, perSec, overHint, prefix) {
+            const timeStr = perSec ? fmtDuration(times * perSec) : null;
+            return timeStr
+                ? '【小助手】执行 ' + times + ' 次预计需要 ' + timeStr + (overHint || '') + '，点击填入执行次数。'
+                : '【小助手】' + prefix + '距升级还需 ' + fmt(remain) + ' 点经验，共需 ' + times + ' 次' +
+                  (overHint || '') + '。点击填入执行次数。';
+        }
+
+        function inventoryButtonTitle(times, perSec, notes) {
+            const timeStr = perSec ? fmtDuration(times * perSec) : null;
+            return '【小助手】当前背包材料最多可执行 ' + fmt(times) + ' 次' +
+                (timeStr ? '，预计需要 ' + timeStr : '') + (notes || '') + '，点击填入执行次数。';
+        }
+
+        // 逐项 floor(持有 / 每次消耗) 取最小值；省料 100% 的项不构成约束
+        function inventoryTimesFrom(reqs, rate) {
+            let n = Infinity;
+            (reqs || []).forEach(function (req) {
+                const need = (req.quantity || 1) * (1 - (rate || 0));
+                if (need <= 0) return;
+                n = Math.min(n, Math.floor((game.getItemQuantity(req.itemId) || 0) / need));
+            });
+            return n;
+        }
+
+        // 目标等级计算：只按技能类型取当前等级与经验表，点击时读块上的实时口径
+        function bindTargetCalc(eff, type) {
+            const tFrom = eff.querySelector('.nek-target-from');
+            const tInput = eff.querySelector('.nek-target-input:not(.nek-target-from)');
+            const tBtn = eff.querySelector('.nek-target-btn');
+            const tRes = eff.querySelector('.nek-target-result');
+            if (!tBtn) return;
+            tBtn.addEventListener('click', function () {
+                const L2 = parseInt(tInput.value, 10);
+                if (!L2 || L2 < 1) { tRes.textContent = '请输入目标等级'; return; }
+                try {
+                    const cur = levelInfo(type);
+                    const ld = levelData();
+                    if (!cur || !ld.table) { tRes.textContent = '经验表不可用'; return; }
+                    const target = Math.min(L2, ld.max);
+                    // 起始选框填了 → 该等级 0% 经验；留空 → 现有等级的现有经验
+                    const fromVal = parseInt(tFrom.value, 10);
+                    let startXp, fromTxt;
+                    if (fromVal >= 1) {
+                        const L1 = Math.min(fromVal, ld.max);
+                        if (target <= L1) { tRes.textContent = '目标等级需大于起始等级 Lv.' + L1; return; }
+                        startXp = ld.table[L1 - 1];
+                        fromTxt = '从 Lv.' + L1 + '（0% 经验）';
+                    } else {
+                        if (L2 <= cur.level) { tRes.textContent = '当前已是 Lv.' + cur.level; return; }
+                        startXp = cur.xp;
+                        fromTxt = '从现有等级经验';
+                    }
+                    const need = ld.table[target - 1] - startXp;
+                    if (need <= 0) { tRes.textContent = '当前已是 Lv.' + target; return; }
+                    const perEff = parseFloat(eff.dataset.nekPerEff) || 0;
+                    if (!(perEff > 0)) { tRes.textContent = '单次经验不可用'; return; }
+                    const n = Math.ceil(need / perEff);
+                    const sec = parseFloat(eff.dataset.nekPerSec) || null;
+                    // 面板复用 DOM 时动作可能已切换：有动态判定函数则以点击时档位为准
+                    const overHint = (typeof eff._nekOverHintFn === 'function'
+                        ? eff._nekOverHintFn() : eff.dataset.nekOverHint) || '';
+                    tRes.textContent = fromTxt + '到 Lv.' + target + ' 需执行 ' + fmt(n) + ' 次' +
+                        (sec ? '，预计需要 ' + fmtDuration(n * sec) + overHint : '');
+                } catch (e) { tRes.textContent = '计算失败'; }
+            });
+            [tInput, tFrom].forEach(function (el) {
+                el.addEventListener('keydown', function (e) { if (e.key === 'Enter') tBtn.click(); });
+            });
+        }
+
+        // 经验效率块：创建/定位/数值同步；满级（withTarget=false）不生成目标等级行并清掉残留
+        function syncEffBlock(opts) {
+            const eff = opts.get() || (function () {
+                const el = document.createElement('div');
+                el.className = 'nek-eff-block';
+                el.innerHTML =
+                    '<div class="nek-eff-row">经验效率：<span class="nek-eff-val"></span></div>' +
+                    (opts.withTarget
+                        ? '<div class="nek-eff-row nek-target-row">' +
+                            '<input class="nek-target-input nek-target-from" type="number" min="1" placeholder="现有等级">' +
+                            '<span class="nek-target-dash">—</span>' +
+                            '<input class="nek-target-input" type="number" min="1" placeholder="目标等级">' +
+                            '<div class="btn quick-set nek-target-btn">计算</div>' +
+                          '</div>' +
+                          '<div class="nek-target-result"></div>'
+                        : '');
+                opts.insert(el);
+                if (opts.withTarget) bindTargetCalc(el, opts.type);
+                return el;
+            })();
+            if (!opts.withTarget) {
+                eff.querySelectorAll('.nek-target-row, .nek-target-result').forEach(function (b) { b.remove(); });
+            }
+            eff.dataset.nekPerEff = opts.perEff || 0;
+            eff.dataset.nekPerSec = opts.perSec || '';
+            eff.dataset.nekOverHint = opts.overHint || '';
+            eff._nekOverHintFn = opts.overHintFn || null;
+            const val = eff.querySelector('.nek-eff-val');
+            val.classList.remove('recommend-yellow', 'recommend-orange');
+            if (opts.effColorCls) val.classList.add(opts.effColorCls);
+            if (val.dataset.nekKey !== opts.effKey || val.textContent !== opts.effDisp) {
+                val.dataset.nekKey = opts.effKey;
+                val.textContent = opts.effDisp;
+            }
+            return eff;
+        }
+
         function decorateModal() {
             decorateScheduled = false;
 
-            // 总开关或「推算升级次数」任一关闭：移除已插入的按钮，不再新增
+            // 总开关或「推算升级次数」任一关闭：统一清理所有计算模块与按钮，不再新增
             if (!isEnabled() || !isCalcEnabled()) {
-                document.querySelectorAll('.nek-lvl-btn').forEach(b => b.remove());
+                clearCalcUI();
                 return;
             }
 
@@ -2111,53 +2260,19 @@
 
                 const info = levelInfo(type);
                 if (!info) return;
-                // 满级（nextLevelRemainExp<=0）：升级次数按钮与目标等级计算无意义，清掉残留；
-                // 但「经验效率」与「背包可执行次数」仍然有效——v1.36.0 起不再整体 return
-                // （旧版在此直接 return，导致满级用户两个按钮和等级计算模块全部消失）
+                // 满级：目标等级计算与「升下一级」按钮无意义，统一由公共组件清理；
+                // 经验效率与「背包可执行次数」仍然保留（与等级无关）
                 const isMaxLevel = !(info.nextLevelRemainExp > 0);
-                if (isMaxLevel) {
-                    const staleBtn = rep.querySelector('.nek-lvl-btn');
-                    if (staleBtn) staleBtn.remove();
-                    const prevEff = rep.previousElementSibling;
-                    if (prevEff && prevEff.classList.contains('nek-eff-block')) {
-                        const staleRow = prevEff.querySelector('.nek-target-row');
-                        if (staleRow) staleRow.remove();
-                        const staleRes = prevEff.querySelector('.nek-target-result');
-                        if (staleRes) staleRes.remove();
-                    }
-                }
-
                 if (!isMaxLevel) {
-                const times = Math.ceil(info.nextLevelRemainExp / perEff);
-                const timeStr = perSec ? fmtDuration(times * perSec) : null;
-                // 越级执行时在时长后注明惩罚（耗时倍率与成功率折减已计入计算）
-                const overTag = (olStatus === 'yellow' || olStatus === 'orange') ? '（含越级惩罚）' : '';
-                const title = timeStr
-                    ? '【小助手】执行 ' + times + ' 次预计需要 ' + timeStr + overTag + '，点击填入执行次数。'
-                    : '【小助手】' + xm[1] + '距升级还需 ' + fmt(info.nextLevelRemainExp) +
-                      ' 点经验，共需 ' + times + ' 次' + overTag + '。点击填入执行次数。';
-
-                const existing = rep.querySelector('.nek-lvl-btn');
-                if (existing) {
-                    // 烹饪页内联面板复用同一 DOM：切换食谱后单次经验/所需次数可能变化，需同步。
-                    // 点击时动态读 dataset，避免闭包捕获旧值
-                    if (existing.dataset.nekTimes !== String(times)) {
-                        existing.textContent = String(times);
-                        existing.title = title;
-                        existing.dataset.nekTimes = String(times);
-                    }
+                    const times = Math.ceil(info.nextLevelRemainExp / perEff);
+                    // 越级执行时在文案后注明惩罚（耗时倍率与成功率折减已计入计算）
+                    const overHint = (olStatus === 'yellow' || olStatus === 'orange') ? '（含越级惩罚）' : '';
+                    upsertQuickBtn(rep, 'nek-lvl-btn', times,
+                        levelButtonTitle(times, info.nextLevelRemainExp, perSec, overHint, xm[1]),
+                        input, function (btn) { bInf.before(btn); });
                 } else {
-                    const btn = document.createElement('div');
-                    btn.className = 'btn quick-set nek-lvl-btn';
-                    btn.textContent = String(times);
-                    btn.title = title;
-                    btn.dataset.nekTimes = String(times);
-                    btn.addEventListener('click', function () {
-                        input.value = btn.dataset.nekTimes;   // 与原生 quick-set 行为一致：直接赋值
-                    });
-                    bInf.before(btn);   // 紧跟在档位区末尾（∞ 之前）
+                    removeQuickBtn(rep, 'nek-lvl-btn');
                 }
-                }   // end if (!isMaxLevel)：满级跳过升级次数按钮
 
                 // 「背包可执行次数」按钮：升下一级次数按钮后方——按材料需求逐项
                 // floor(持有/需要) 取最小值；烹饪用当前激活食谱的材料（伪动作不带 requirements）
@@ -2206,15 +2321,7 @@
                         invMasterRate = Math.max(0, Number(game.getLifeMasterRate(game.getLifeBonusActionType(action.action)) || 0));
                     } catch (eMR2) { invMasterRate = 0; }
                 }
-                if (invSrc) {
-                    invTimes = Infinity;
-                    invSrc.forEach(function (req) {
-                        const need = (req.quantity || 1) * (1 - invMasterRate);
-                        if (need <= 0) return;   // 巨匠省料 100%：该材料消耗为 0，不构成约束（公告：材料消耗可为 0）
-                        const have = game.getItemQuantity(req.itemId) || 0;
-                        invTimes = Math.min(invTimes, Math.floor(have / need));
-                    });
-                }
+                if (invSrc) invTimes = inventoryTimesFrom(invSrc, invMasterRate);
                 // 生产加工倍数：每次执行消耗 N 份材料（产出同乘 N，单次耗时不变），
                 // 可执行次数按倍数折算（与游戏队列显示 floor(可执行/倍数) 同口径）
                 let craftMult = 1;
@@ -2224,40 +2331,21 @@
                 }
                 if (invTimes != null && isFinite(invTimes)) {
                     const lvlBtnEl = rep.querySelector('.nek-lvl-btn');
-                    if (lvlBtnEl || bInf) {   // 满级无升级按钮时以 ∞ 档为锚点（v1.36.0）
-                        // 悬停提示：具体可执行次数 + 预计需要时间（invTimes × 单次耗时，越级惩罚已计入 perSec）
-                        const invTimeStr = perSec ? fmtDuration(invTimes * perSec) : null;
-                        const invTitle = '【小助手】当前背包材料最多可执行 ' + fmt(invTimes) + ' 次' +
-                            (invTimeStr ? '，预计需要 ' + invTimeStr : '') +
-                            (invMasterRate > 0 ? '（巨匠省料 ' + fmtQ(invMasterRate * 100) + '%：按每份 ' + fmtQ(1 - invMasterRate) + ' 个材料折算）' : '') +
-                            (invCookNative ? '（烹饪按机器人巨匠省料/批量份数/食材重构折算，与游戏同口径）' : '') +
-                            (craftMult > 1 ? '（加工倍数 x' + craftMult + '：每次消耗 ' + craftMult + ' 份材料、获得 ' + craftMult + ' 份产物，单次耗时不变）' : '') +
-                            (action && +action.action === 6 && olDiff > 0
-                                ? '（越级失败不消耗材料，实际可执行次数可能更多）' : '') +
-                            '，点击填入执行次数。';
-                        const invKey = invTimes + ':' + (invTimeStr || '');
-                        let invBtn = rep.querySelector('.nek-inv-btn');
-                        if (!invBtn) {
-                            invBtn = document.createElement('div');
-                            invBtn.className = 'btn quick-set nek-inv-btn';
-                            invBtn.addEventListener('click', function () {
-                                input.value = invBtn.dataset.nekTimes;   // 直接填入可执行次数
-                            });
-                            if (lvlBtnEl) lvlBtnEl.after(invBtn);   // 升级次数按钮后方（∞ 之前）
-                            else bInf.before(invBtn);               // 满级无升级按钮：插到 ∞ 之前
-                        }
-                        // 比较「次数+时间」复合键：材料或单次耗时变化都同步
-                        if (invBtn.dataset.nekKey !== invKey) {
-                            invBtn.textContent = String(invTimes);
-                            invBtn.title = invTitle;
-                            invBtn.dataset.nekTimes = String(invTimes);
-                            invBtn.dataset.nekKey = invKey;
-                        }
-                    }
+                    // 悬停提示保留四类界面各自的口径说明（次数与时间的公共文案由组件生成）
+                    const invNotes =
+                        (invMasterRate > 0 ? '（巨匠省料 ' + fmtQ(invMasterRate * 100) + '%：按每份 ' + fmtQ(1 - invMasterRate) + ' 个材料折算）' : '') +
+                        (invCookNative ? '（烹饪按机器人巨匠省料/批量份数/食材重构折算，与游戏同口径）' : '') +
+                        (craftMult > 1 ? '（加工倍数 x' + craftMult + '：每次消耗 ' + craftMult + ' 份材料、获得 ' + craftMult + ' 份产物，单次耗时不变）' : '') +
+                        (action && +action.action === 6 && olDiff > 0
+                            ? '（越级失败不消耗材料，实际可执行次数可能更多）' : '');
+                    upsertQuickBtn(rep, 'nek-inv-btn', invTimes,
+                        inventoryButtonTitle(invTimes, perSec, invNotes), input, function (btn) {
+                            if (lvlBtnEl) lvlBtnEl.after(btn);   // 升级次数按钮后方（∞ 之前）
+                            else bInf.before(btn);               // 满级无升级按钮：插到 ∞ 之前
+                        });
                 } else {
-                    // 无材料需求或材料已列清：清掉残留的背包次数按钮
-                    const staleInv = rep.querySelector('.nek-inv-btn');
-                    if (staleInv) staleInv.remove();
+                    // 无材料需求或数据不可用：清掉残留的背包次数按钮
+                    removeQuickBtn(rep, 'nek-inv-btn');
                 }
 
                 // 「执行」区上方插入：经验效率 + 目标等级计算（面板重建后由本函数重新插入）
@@ -2275,103 +2363,37 @@
                 } else {
                     effDisp = '约 ' + fmt(effPerMin) + ' 点/分钟';
                 }
-                let eff = rep.previousElementSibling;
-                if (!eff || !eff.classList.contains('nek-eff-block')) {
-                    eff = document.createElement('div');
-                    eff.className = 'nek-eff-block';
-                    // 效率值在创建时就写入真实值（旧版留「—」占位但同步分支永不触发，导致恒显示横杠）
-                    // 满级：经验效率仍有参考价值，但「现有等级—目标等级」计算无意义 → 不生成目标等级行
-                    eff.innerHTML =
-                        '<div class="nek-eff-row">经验效率：<span class="nek-eff-val' + (effColorCls ? ' ' + effColorCls : '') + '">' + effDisp + '</span></div>' +
-                        (isMaxLevel ? '' :
-                        '<div class="nek-eff-row nek-target-row">' +
-                            '<input class="nek-target-input nek-target-from" type="number" min="1" placeholder="现有等级">' +
-                            '<span class="nek-target-dash">—</span>' +
-                            '<input class="nek-target-input" type="number" min="1" placeholder="目标等级">' +
-                            '<div class="btn quick-set nek-target-btn">计算</div>' +
-                        '</div>' +
-                        '<div class="nek-target-result"></div>');
-                    const effVal = eff.querySelector('.nek-eff-val');
-                    effVal.dataset.nekKey = effKey;
-                    const tFrom = eff.querySelector('.nek-target-from');
-                    const tInput = eff.querySelector('.nek-target-input:not(.nek-target-from)');
-                    const tBtn = eff.querySelector('.nek-target-btn');
-                    const tRes = eff.querySelector('.nek-target-result');
-                    if (tBtn) {
-                    tBtn.addEventListener('click', function () {
-                        const L2 = parseInt(tInput.value, 10);
-                        if (!L2 || L2 < 1) { tRes.textContent = '请输入目标等级'; return; }
+                // 经验效率 + 目标等级计算块：四类界面共用，满级时只保留效率行
+                syncEffBlock({
+                    get: function () {
+                        const prev = rep.previousElementSibling;
+                        return prev && prev.classList.contains('nek-eff-block') ? prev : null;
+                    },
+                    insert: function (el) { rep.parentNode.insertBefore(el, rep); },
+                    withTarget: !isMaxLevel,
+                    type: type,
+                    perEff: perEff,
+                    perSec: perSec,
+                    overHint: overActive ? '（含越级惩罚）' : '',
+                    overHintFn: function () {
                         try {
-                            const cur = levelInfo(type);
-                            if (!cur) { tRes.textContent = '数据获取失败'; return; }
-                            if (typeof Data === 'undefined' || !Array.isArray(Data.expTable)) {
-                                tRes.textContent = '经验表不可用'; return;
+                            if (action) {
+                                const st = getOverLevelState(action);
+                                return (st.status === 'yellow' || st.status === 'orange') ? '（含越级惩罚）' : '';
                             }
-                            const maxLv = (typeof game !== 'undefined' && game.character &&
-                                game.character.max_level) || Data.expTable.length;
-                            const target = Math.min(L2, maxLv);
-                            // 起始点：第一个选框填了 → 该等级的 0% 经验（刚升到该级）；
-                            // 留空（默认）→ 现有等级的现有经验（原有行为）
-                            const fromVal = parseInt(tFrom.value, 10);
-                            let startXp;
-                            let fromTxt;
-                            if (fromVal >= 1) {
-                                const L1 = Math.min(fromVal, maxLv);
-                                if (target <= L1) {
-                                    tRes.textContent = '目标等级需大于起始等级 Lv.' + L1;
-                                    return;
-                                }
-                                startXp = Data.expTable[L1 - 1];
-                                fromTxt = '从 Lv.' + L1 + '（0% 经验）';
-                            } else {
-                                if (L2 <= cur.level) { tRes.textContent = '当前已是 Lv.' + cur.level; return; }
-                                startXp = cur.xp;
-                                fromTxt = '从现有等级经验';
+                            if (type === 7) {
+                                const r = (document.querySelector('.cooking-page') || {})._activeRecipe;
+                                const info7 = levelInfo(7);
+                                const diff = r && info7 ? Math.max(0, (+r.level || 1) - info7.level) : 0;
+                                return diff >= 1 && diff < 15 ? '（含越级惩罚）' : '';
                             }
-                            const need = Data.expTable[target - 1] - startXp;
-                            if (need <= 0) { tRes.textContent = '当前已是 Lv.' + target; return; }
-                            const n = Math.ceil(need / perEff);
-                            // 越级档位点击时动态判定（面板复用 DOM 时动作可能已切换）
-                            let overPenalty = false;
-                            try {
-                                if (action) {
-                                    const st = getOverLevelState(action);
-                                    overPenalty = st.status === 'yellow' || st.status === 'orange';
-                                } else if (type === 7) {
-                                    const r = (document.querySelector('.cooking-page') || {})._activeRecipe;
-                                    const info7 = levelInfo(7);
-                                    const diff = r && info7 ? Math.max(0, (+r.level || 1) - info7.level) : 0;
-                                    overPenalty = diff >= 1 && diff < 15;
-                                }
-                            } catch (e2) { /* 忽略 */ }
-                            tRes.textContent = fromTxt + '到 Lv.' + target +
-                                ' 需执行 ' + fmt(n) + ' 次' +
-                                (perSec ? '，预计需要 ' + fmtDuration(n * perSec) +
-                                    (overPenalty ? '（含越级惩罚）' : '') : '');
-                        } catch (e) { tRes.textContent = '计算失败'; }
-                    });
-                    tInput.addEventListener('keydown', function (e) {
-                        if (e.key === 'Enter') tBtn.click();
-                    });
-                    tFrom.addEventListener('keydown', function (e) {
-                        if (e.key === 'Enter') tBtn.click();
-                    });
-                    }   // end if (tBtn)：满级无目标等级行时跳过绑定
-                    rep.parentNode.insertBefore(eff, rep);
-                }
-                // 食谱/加成/缓存/越级档位变化时同步效率值与颜色
-                const effVal = eff.querySelector('.nek-eff-val');
-                if (effVal.dataset.nekKey !== effKey || effVal.textContent !== effDisp) {
-                    effVal.dataset.nekKey = effKey;
-                    effVal.textContent = effDisp;
-                }
-                effVal.classList.remove('recommend-yellow', 'recommend-orange');
-                if (effColorCls) effVal.classList.add(effColorCls);
-                // 起始等级选框：固定占位提示（留空=从现有等级的现有经验起算）
-                const tFromSync = eff.querySelector('.nek-target-from');
-                if (tFromSync && tFromSync.placeholder !== '现有等级') {
-                    tFromSync.placeholder = '现有等级';
-                }
+                        } catch (e) { /* 忽略 */ }
+                        return '';
+                    },
+                    effColorCls: effColorCls,
+                    effKey: effKey,
+                    effDisp: effDisp
+                });
             });
         }
 
@@ -2388,11 +2410,9 @@
         // 全部数据从面板 DOM 读取（与显示严格同源），容器由游戏随物品/标签切换整体重建，
         // MutationObserver → scheduleDecorate 会重新装饰，此处只做存在性复用与数值同步。
         function decorateAlchemy() {
-            // 总开关或「推算升级次数」任一关闭：清理炼金卡片内已插入的块与按钮
+            // 总开关或「推算升级次数」任一关闭：与行动界面共用同一套清理
             if (!isEnabled() || !isCalcEnabled()) {
-                document.querySelectorAll('.nek-alclvl-btn').forEach(b => b.remove());
-                document.querySelectorAll('.alchemy-container .nek-eff-block').forEach(b => b.remove());
-                document.querySelectorAll('.alchemy-container .nek-inv-btn').forEach(b => b.remove());
+                clearCalcUI();
                 return;
             }
             document.querySelectorAll('.alchemy-card').forEach(function (card, i) {
@@ -2439,23 +2459,13 @@
 
             const info8 = levelInfo(8);
             if (!info8) return;
-            if (!(info8.nextLevelRemainExp > 0)) {
-                // 满级：清掉残留的按钮与计算块
-                const staleBtn = rep.querySelector('.nek-alclvl-btn');
-                if (staleBtn) staleBtn.remove();
-                const staleInv9 = rep.querySelector('.nek-inv-btn');
-                if (staleInv9) staleInv9.remove();
-                const staleEff = container.querySelector('.nek-eff-block');
-                if (staleEff) staleEff.remove();
-                return;
-            }
+            // 满级：目标等级计算与升级次数按钮无意义，但「背包可执行次数」与等级无关，继续生成
+            const isMaxLevel = !(info8.nextLevelRemainExp > 0);
 
             // 期望经验 = 显示经验 × 成功率；效率 = 期望经验 / 单次耗时
             const perEff = perExp * rate;
             const baseEffMin = perSec ? Math.round(perExp / perSec * 60) : null;   // 成功口径（不含成功率）
             const effPerMin = perSec ? Math.round(perEff / perSec * 60) : null;    // 期望口径
-            const times = Math.ceil(info8.nextLevelRemainExp / perEff);
-            const timeStr = perSec ? fmtDuration(times * perSec) : null;
 
             // 越级档位：经验行衰减标注反推级差（衰减 = 1 - 1/(1+5%×级差)），着色与行动弹窗一致
             const coeff = decayPct > 0 ? 1 - decayPct / 100 : 1;
@@ -2464,30 +2474,22 @@
             const effColorCls = olStatus === 'orange' ? 'recommend-orange' : olStatus === 'yellow' ? 'recommend-yellow' : '';
             const overActive = olStatus !== 'normal' || rate < 1;
 
-            // 「升下一级」快捷按钮：∞ 档之前，点击填入所需次数（复用 .nek-lvl-btn 样式
-            // 与 decorateModal 的全局清理，nek-alclvl-btn 仅作炼金侧定位标记）
+            // 「升下一级」快捷按钮：∞ 档之前（满级不生成），与行动界面共用创建/复用逻辑
             const sets = Array.prototype.slice.call(rep.querySelectorAll('.btn.quick-set'));
             const bInf = sets.find(b => b.textContent.trim() === '∞');
             if (!bInf) return;
-            const overTag = overActive
-                ? '（含越级衰减 ' + decayPct + '%' + (rate < 1 ? ' 与成功率 ' + Math.round(rate * 100) + '%' : '') + '）'
-                : '';
-            const lvlTitle = timeStr
-                ? '【小助手】执行 ' + times + ' 次预计需要 ' + timeStr + overTag + '，点击填入执行次数。'
-                : '【小助手】炼金距升级还需 ' + fmt(info8.nextLevelRemainExp) +
-                  ' 点经验，共需 ' + times + ' 次' + overTag + '。点击填入执行次数。';
-            let lvlBtn = rep.querySelector('.nek-alclvl-btn');
-            if (!lvlBtn) {
-                lvlBtn = document.createElement('div');
-                lvlBtn.className = 'btn quick-set nek-lvl-btn nek-alclvl-btn';
-                lvlBtn.addEventListener('click', function () {
-                    input.value = lvlBtn.dataset.nekTimes;   // 与原生 quick-set 行为一致：直接赋值
-                });
-                bInf.before(lvlBtn);
+            if (!isMaxLevel && perEff > 0) {
+                const times = Math.ceil(info8.nextLevelRemainExp / perEff);
+                const overHint = overActive
+                    ? '（含越级衰减 ' + decayPct + '%' + (rate < 1 ? ' 与成功率 ' + Math.round(rate * 100) + '%' : '') + '）'
+                    : '';
+                upsertQuickBtn(rep, 'nek-lvl-btn', times,
+                    levelButtonTitle(times, info8.nextLevelRemainExp, perSec, overHint, '炼金'),
+                    input, function (btn) { bInf.before(btn); }, 'nek-alclvl-btn');
+            } else {
+                removeQuickBtn(rep, 'nek-lvl-btn');
             }
-            if (lvlBtn.dataset.nekTimes !== String(times)) lvlBtn.textContent = String(times);
-            lvlBtn.title = lvlTitle;
-            lvlBtn.dataset.nekTimes = String(times);
+            const lvlBtn = rep.querySelector('.nek-lvl-btn');
 
             // 「背包可执行次数」按钮（青柠绿，升级次数按钮后方）：按当前炼金类型逐项
             // floor(持有/每次消耗) 取最小值。消耗口径与游戏服务端一致：
@@ -2519,13 +2521,7 @@
                         ];
                     }
                 }
-                if (invSrc) {
-                    invTimes = Infinity;
-                    invSrc.forEach(function (req) {
-                        const have = game.getItemQuantity(req.itemId) || 0;
-                        invTimes = Math.min(invTimes, Math.floor(have / (req.quantity || 1)));
-                    });
-                }
+                if (invSrc) invTimes = inventoryTimesFrom(invSrc);
             } catch (e2) { /* 数据不可用时隐藏按钮 */ }
             if (invTimes != null && isFinite(invTimes) && invTimes >= 0) {
                 // 悬停提示：可执行次数 + 预计需要时间 + 各材料明细
@@ -2558,111 +2554,20 @@
                 try {
                     alchDbl = Math.max(0, Number((game.lifeBonus || {})[10] && game.lifeBonus[10].master || 0));
                 } catch (eAD) { alchDbl = 0; }
-                const invTitle = '【小助手】当前背包材料最多可执行 ' + fmt(invTimes) + ' 次' +
-                    (invTimeStr ? '，预计需要 ' + invTimeStr : '') +
-                    (invDetail ? invDetail : '') +
-                    (alchDbl > 0 ? '（炼金巨匠双倍行动 ' + fmtQ(alchDbl) + '%：触发时该次结算消耗 2 份材料、获得 2 份结果，实际可执行次数可能更少）' : '') +
-                    '，点击填入执行次数。';
-                const invKey = invTimes + ':' + (invTimeStr || '') + ':' + invDetail;
-                let invBtn = rep.querySelector('.nek-inv-btn');
-                if (!invBtn) {
-                    invBtn = document.createElement('div');
-                    invBtn.className = 'btn quick-set nek-inv-btn';
-                    invBtn.addEventListener('click', function () {
-                        input.value = invBtn.dataset.nekTimes;   // 直接填入可执行次数
+                const invNotes = (invDetail ? invDetail : '') +
+                    (alchDbl > 0 ? '（炼金巨匠双倍行动 ' + fmtQ(alchDbl) + '%：触发时该次结算消耗 2 份材料、获得 2 份结果，实际可执行次数可能更少）' : '');
+                upsertQuickBtn(rep, 'nek-inv-btn', invTimes,
+                    inventoryButtonTitle(invTimes, perSec, invNotes), input, function (btn) {
+                        if (lvlBtn) lvlBtn.after(btn);   // 升级次数按钮后方（∞ 之前）
+                        else bInf.before(btn);           // 满级无升级按钮：插到 ∞ 之前
                     });
-                    lvlBtn.after(invBtn);   // 升级次数按钮后方（∞ 之前）
-                }
-                if (invBtn.dataset.nekKey !== invKey) {
-                    invBtn.textContent = String(invTimes);
-                    invBtn.title = invTitle;
-                    invBtn.dataset.nekTimes = String(invTimes);
-                    invBtn.dataset.nekKey = invKey;
-                }
             } else {
                 // 数据不可用/数量为 0：清掉残留按钮
-                const staleInv = rep.querySelector('.nek-inv-btn');
-                if (staleInv) staleInv.remove();
+                removeQuickBtn(rep, 'nek-inv-btn');
             }
 
-            // 「执行」标题前插入：经验效率 + 目标等级计算（复用行动弹窗的块结构与样式）
+            // 「执行」标题前插入：经验效率 + 目标等级计算（与行动界面共用同一组件）
             const effKey = perExp + ':' + (perSec || '') + ':' + rate + ':' + (effPerMin != null ? effPerMin : '');
-            let eff = container.querySelector('.nek-eff-block');
-            if (!eff) {
-                eff = document.createElement('div');
-                eff.className = 'nek-eff-block';
-                eff.innerHTML =
-                    '<div class="nek-eff-row">经验效率：<span class="nek-eff-val' + (effColorCls ? ' ' + effColorCls : '') + '"></span></div>' +
-                    '<div class="nek-eff-row nek-target-row">' +
-                        '<input class="nek-target-input nek-target-from" type="number" min="1" placeholder="现有等级">' +
-                        '<span class="nek-target-dash">—</span>' +
-                        '<input class="nek-target-input" type="number" min="1" placeholder="目标等级">' +
-                        '<div class="btn quick-set nek-target-btn">计算</div>' +
-                    '</div>' +
-                    '<div class="nek-target-result"></div>';
-                const tFrom = eff.querySelector('.nek-target-from');
-                const tInput = eff.querySelector('.nek-target-input:not(.nek-target-from)');
-                const tBtn = eff.querySelector('.nek-target-btn');
-                const tRes = eff.querySelector('.nek-target-result');
-                tBtn.addEventListener('click', function () {
-                    const L2 = parseInt(tInput.value, 10);
-                    if (!L2 || L2 < 1) { tRes.textContent = '请输入目标等级'; return; }
-                    try {
-                        const cur = levelInfo(8);
-                        if (!cur) { tRes.textContent = '数据获取失败'; return; }
-                        if (typeof Data === 'undefined' || !Array.isArray(Data.expTable)) {
-                            tRes.textContent = '经验表不可用'; return;
-                        }
-                        const maxLv = (typeof game !== 'undefined' && game.character &&
-                            game.character.max_level) || Data.expTable.length;
-                        const target = Math.min(L2, maxLv);
-                        // 起始点：第一个选框填了 → 该等级的 0% 经验；留空 → 现有等级的现有经验
-                        const fromVal = parseInt(tFrom.value, 10);
-                        let startXp, fromTxt;
-                        if (fromVal >= 1) {
-                            const L1 = Math.min(fromVal, maxLv);
-                            if (target <= L1) {
-                                tRes.textContent = '目标等级需大于起始等级 Lv.' + L1;
-                                return;
-                            }
-                            startXp = Data.expTable[L1 - 1];
-                            fromTxt = '从 Lv.' + L1 + '（0% 经验）';
-                        } else {
-                            if (L2 <= cur.level) { tRes.textContent = '当前已是 Lv.' + cur.level; return; }
-                            startXp = cur.xp;
-                            fromTxt = '从现有等级经验';
-                        }
-                        const need = Data.expTable[target - 1] - startXp;
-                        if (need <= 0) { tRes.textContent = '当前已是 Lv.' + target; return; }
-                        // 点击时读取块上的实时口径（标签切换会改变耗时与经验）
-                        const n = Math.ceil(need / (parseFloat(eff.dataset.nekPerEff) || perEff));
-                        const sec = parseFloat(eff.dataset.nekPerSec) || perSec;
-                        tRes.textContent = fromTxt + '到 Lv.' + target +
-                            ' 需执行 ' + fmt(n) + ' 次' +
-                            (sec ? '，预计需要 ' + fmtDuration(n * sec) +
-                                (eff.dataset.nekOver === '1' ? '（含越级衰减与成功率）' : '') : '');
-                    } catch (e) { tRes.textContent = '计算失败'; }
-                });
-                tInput.addEventListener('keydown', function (e) {
-                    if (e.key === 'Enter') tBtn.click();
-                });
-                tFrom.addEventListener('keydown', function (e) {
-                    if (e.key === 'Enter') tBtn.click();
-                });
-                // 插在「执行」标题前（经验行与执行区之间）
-                const repItem = rep.closest('.alchemy-detail-item') || rep.parentElement;
-                const anchor = repItem.previousElementSibling;
-                if (anchor && anchor.classList.contains('modal-container-title')) {
-                    anchor.parentNode.insertBefore(eff, anchor);
-                } else {
-                    repItem.parentNode.insertBefore(eff, repItem);
-                }
-            }
-            // 同步效率显示与点击计算所需的实时口径
-            eff.dataset.nekPerEff = perEff;
-            eff.dataset.nekPerSec = perSec || '';
-            eff.dataset.nekOver = overActive ? '1' : '0';
-            const effVal = eff.querySelector('.nek-eff-val');
             let effDisp;
             if (effPerMin == null) {
                 effDisp = '耗时未知';
@@ -2672,12 +2577,26 @@
             } else {
                 effDisp = '约 ' + fmt(effPerMin) + ' 点/分钟';
             }
-            if (effVal.dataset.nekKey !== effKey || effVal.textContent !== effDisp) {
-                effVal.dataset.nekKey = effKey;
-                effVal.textContent = effDisp;
-            }
-            effVal.classList.remove('recommend-yellow', 'recommend-orange');
-            if (effColorCls) effVal.classList.add(effColorCls);
+            syncEffBlock({
+                get: function () { return container.querySelector('.nek-eff-block'); },
+                insert: function (el) {
+                    const repItem = rep.closest('.alchemy-detail-item') || rep.parentElement;
+                    const anchor = repItem.previousElementSibling;
+                    if (anchor && anchor.classList.contains('modal-container-title')) {
+                        anchor.parentNode.insertBefore(el, anchor);
+                    } else {
+                        repItem.parentNode.insertBefore(el, repItem);
+                    }
+                },
+                withTarget: !isMaxLevel,
+                type: 8,
+                perEff: perEff,
+                perSec: perSec,
+                overHint: overActive ? '（含越级衰减与成功率）' : '',
+                effColorCls: effColorCls,
+                effKey: effKey,
+                effDisp: effDisp
+            });
         }
 
         // ---------------- 物品说明市场价格显示 ----------------
@@ -7306,7 +7225,7 @@
         // ---------------- 设置页开关（游戏设置 → 其他） ----------------
         function applyEnabledState() {
             if (!isEnabled() || !isCalcEnabled()) {
-                document.querySelectorAll('.nek-lvl-btn').forEach(b => b.remove());
+                clearCalcUI();
             }
             if (!isEnabled() || !isMarketEnabled()) {
                 hideTip();
@@ -7387,10 +7306,58 @@
             console.log.apply(console, args);
         }
 
+        // 游戏 v1205 起服务端 error 回包的 content 可能是结构化对象；原生 error handler
+        // 直接 `error:${data.content}` 拼字符串，顶部红字会显示 "error:[object Object]"。
+        // 这里把对象摊平成可读文案再交给原 handler；字符串/数值回包保持原样。
+        function installServerErrorFormatter() {
+            if (window.__NEK_ERR_FMT__) return;
+            const tryInstall = () => {
+                if (typeof MSG === 'undefined' || !MSG.handlers ||
+                    typeof MSG.handlers.error !== 'function') {
+                    setTimeout(tryInstall, 200);
+                    return;
+                }
+                if (MSG.handlers.error.__nekFormatted) return;
+                window.__NEK_ERR_FMT__ = true;
+                const orig = MSG.handlers.error;
+                const textOf = c => {
+                    if (c == null) return '';
+                    if (typeof c !== 'object') return String(c);
+                    if (Array.isArray(c)) return c.map(textOf).join('、');
+                    const keys = ['message', 'msg', 'error', 'reason', 'detail', 'description', 'code'];
+                    for (const k of keys) {
+                        if (c[k] != null && typeof c[k] !== 'object') return String(c[k]);
+                    }
+                    try { return JSON.stringify(c); } catch (e) { return String(c); }
+                };
+                const wrapped = function (data) {
+                    const c = data && data.content;
+                    if (c && typeof c === 'object') {
+                        let text = textOf(c);
+                        if (MSG.errorMessages && MSG.errorMessages[text]) text = MSG.errorMessages[text];
+                        console.warn('[小助手] 服务端 error 对象已格式化：', c, '→', text);
+                        return orig.call(this, Object.assign({}, data, { content: text }));
+                    }
+                    return orig.call(this, data);
+                };
+                wrapped.__nekFormatted = true;
+                MSG.handlers.error = wrapped;
+            };
+            tryInstall();
+        }
+
         // ---- 核心：按地块直接收发消息（不依赖页面 DOM） ----
 
         // 遍历所有农场：fn(farm, planet)
         // （v1.34.0 起跳过机制改用游戏原生「地块锁」，脚本不再维护跳过配置）
+        // 地块列表：新版游戏可能返回数组或以地块序号为键的对象，统一转成数组再遍历
+        function plotList(farm) {
+            const p = farm && farm.plots;
+            if (Array.isArray(p)) return p;
+            if (p && typeof p === 'object') return Object.values(p);
+            return [];
+        }
+
         function eachFarm(fn) {
             const ps = UI.plantState;
             if (!ps || !ps.planets) return;
@@ -7401,15 +7368,18 @@
             });
         }
 
-        // 地块是否可收获：state=ready，或 growing 且 mature_at 已过。
+        // 地块是否可收获：state=ready/mature，或 growing 且 mature_at 已过。
         // plantState 是打开种植页那一刻的快照（plant_get_data 仅在种植页初始化时请求一次），
-        // 作物成熟后快照里的 state 仍是 growing——游戏自身的 syncPlantReadyWatch 也是按
-        // 「growing 且 mature_at <= 当前时间」计入可收获的，此处保持同口径
+        // 作物成熟后快照里的 state 仍是 growing——游戏自身的 syncPlantReadyWatch 与新版
+        // syncMaturePlots 也是按「growing 且 mature_at <= 当前时间」计入可收获的，此处同口径。
+        // growth_progress>=1 作为补充：个别回包先推进进度再改 state，避免漏判成熟地块。
         function isHarvestable(pd) {
             if (!pd) return false;
-            if (pd.state === 'ready') return true;
-            return pd.state === 'growing' && pd.mature_at > 0 &&
-                pd.mature_at <= Math.floor(Date.now() / 1000);
+            if (pd.state === 'ready' || pd.state === 'mature') return true;
+            if (Number(pd.growth_progress) >= 1) return true;
+            const t = Number(pd.mature_at);
+            return pd.state === 'growing' && t > 0 &&
+                t <= Math.floor(Date.now() / 1000);
         }
 
         // 种植数据后台初始化：plant_get_data 响应处理（plant_getData）只要求 UI.plantState
@@ -7428,6 +7398,13 @@
                     // 最小骨架：满足 plant_getData 落盘与收获/播种响应的 updateFarmPlots 调用
                     UI.plantState = {
                         planets: [], price_config: {}, plot_prices: {}, player_level: 1,
+                        // v1205 起游戏原生 state 含这些成员；骨架补齐，避免新版消息处理器
+                        // 调用 updateFarmSoil / view 等成员时报「is not a function」而中断收获链
+                        view: 'self', activePlanetId: null, accordionInit: true,
+                        friendStealRemaining: 0, _stealPending: false,
+                        isActive: function () { return false; },
+                        refreshPlayerLevel: function () { },
+                        updateFarmSoil: function () { },
                         updateFarmPlots: function (farmId, plotsArr) {
                             const farms = [];
                             (this.planets || []).forEach(p => (p.farms || []).forEach(f => farms.push(f)));
@@ -7488,7 +7465,7 @@
                 eachFarm(function (farm) {
                     const w = replantWatch[farm.id];
                     if (!w) return;
-                    (farm.plots || []).forEach(function (pd, i) {
+                    plotList(farm).forEach(function (pd, i) {
                         const e = w[i];
                         if (!e) return;
                         if (now - e.at < REPLANT_JUDGE_DELAY) return;   // 等响应落定
@@ -7531,7 +7508,7 @@
                 let sent = 0;
                 let noAuto = 0;
                 eachFarm(function (farm) {
-                    (farm.plots || []).forEach(function (pd, i) {
+                    plotList(farm).forEach(function (pd, i) {
                         if (!isHarvestable(pd)) {
                             if (pd && pd.state !== 'ready') clearPending(pendingHarvest, farm.id, i);
                             return;
@@ -7622,8 +7599,16 @@
                     // 只拦截收获成果弹窗：物品与经验进聚合器，静默期后合并为一条通知
                     try {
                         if (!harvestAgg) harvestAgg = { items: {}, exp: 0, count: 0 };
-                        (data.items || []).forEach(function (it) {
-                            harvestAgg.items[it.id] = (harvestAgg.items[it.id] || 0) + (it.quantity || 0);
+                        const rawItems = Array.isArray(data.items) ? data.items :
+                            (data.items && typeof data.items === 'object' ? Object.values(data.items) : []);
+                        rawItems.forEach(function (it) {
+                            if (!it) return;
+                            const id = Number(it.id);
+                            const qty = Number(it.quantity);
+                            // 新版回包个别字段可能是结构化对象：直接相加会把通知拼成
+                            // "[object Object]"，这里只累加有限数值，异常项静默跳过
+                            if (!Number.isFinite(id) || !Number.isFinite(qty)) return;
+                            harvestAgg.items[id] = (harvestAgg.items[id] || 0) + qty;
                         });
                         if (data.actionExp && data.actionExp.delta > 0) {
                             harvestAgg.exp += data.actionExp.delta;
@@ -7661,7 +7646,7 @@
                         const farms = UI.plantState.planets[pi].farms || [];
                         for (let fi = 0; fi < farms.length; fi++) {
                             if (farms[fi].id === data.farm_id) {
-                                const pd = (farms[fi].plots || [])[data.plot_index];
+                                const pd = plotList(farms[fi])[data.plot_index];
                                 if (pd && pd.plot_lock) {
                                     if (UI.notifier && UI.notifier.show) {
                                         UI.notifier.show('该地块已上锁（原生地块锁），收获已拦截', 'error', 3000);
@@ -8414,7 +8399,7 @@
         // ---------------- 自动检查更新（GitHub raw 头部 @version 对比） ----------------
         // 注意：发布新版本时需同步修改 CURRENT_VERSION（与头部 @version 保持一致）。
         // 页面上下文无 GM_info（@grant none 且经 <script> 注入），只能内置当前版本号。
-        const CURRENT_VERSION = '1.58.9';
+        const CURRENT_VERSION = '1.59.1';
         const LS_UPD_KEY = 'nek_update_check_enabled';        // 检查更新开关，默认开
         const LS_UPD_REMIND = 'nek_update_remind_last';       // 上次提醒时间戳（提醒节流）
         const UPD_REMIND_INTERVAL = 60 * 60 * 1000;           // 提醒节流：距上次提醒超过 60 分钟才再次提醒
@@ -10116,6 +10101,7 @@
         //    拉取后与本地比对，一致不覆盖不通知，仅覆盖才反馈。只 pull 不 push。
         // 4) booting 标志覆盖拉取全程，期间禁止 push；finally 无条件解除，不留死角。
         nekEnhancements.init();
+        installServerErrorFormatter();   // 服务端 error 对象回包摊平成可读文案，避免红字 [object Object]
         initHarvest();   // 启动自动收菜（等待游戏就绪后挂载主循环与队列位置开关）
         initFishTimer();   // 启动定时钓鱼（天气预报时段自动开钓/停止/恢复队列）
         initUpdateCheck();   // 启动检查更新（等待游戏 UI 就绪后静默检测 GitHub 最新版本）
