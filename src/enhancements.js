@@ -184,13 +184,16 @@ function createNekController(env) {
         }
         return sent;
     }
+    function bootQuiet() { return typeof env.bootGate === 'function' && env.bootGate(); }
     function requestInfo() {
+        if (bootQuiet()) return;   // 开局静默期：游戏原生已发 research_info，复用其回包
         if (now() - infoAt < 10000) return;
         infoAt = now();
         infoQuery = { pending: pendingResearch };
         try { env.send('research_info'); } catch (e) { /* 重连后重试 */ }
     }
     function requestSnapshot() {
+        if (bootQuiet()) return;   // 开局静默期：游戏握手已发 init_character_data，复用其回包
         if (now() - snapshotAt < 30000) return;
         snapshotAt = now();
         try { env.send('init_character_data'); } catch (e) { /* 保持暂停直到快照到达 */ }
@@ -406,6 +409,10 @@ function createNekController(env) {
         questStatus = '暂无可自动领取的任务或奖励';
     }
     function tick() {
+        // 开局静默期闸门：进入游戏瞬间游戏原生集中发包（auth/init_character_data 及回包连锁），
+        // 脚本自动发包若同时首轮触发会叠加触发服务端连接级限速。闸门由宿主注入，测试环境缺省关闭。
+        // 静默期内不 tick，研究/任务数据复用游戏原生回包，无需脚本自己发查询。
+        if (typeof env.bootGate === 'function' && env.bootGate()) return;
         const c = context();
         if (!account || !c?.connected || !env.enabled()) { release(); return; }
         const state = read();

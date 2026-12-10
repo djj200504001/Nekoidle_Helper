@@ -14,9 +14,9 @@ test('安装文件与模块源码一致，入口、版本号和单次初始化�
     assert.equal((script.match(/\/\/ NEK_ENHANCEMENTS_END/g) || []).length, 1);
     assert.equal((script.match(/nekEnhancements\.init\(\);/g) || []).length, 1);
     assert.equal((script.match(/function \(\) \{ nekEnhancements\.decorate\(\); \}/g) || []).length, 1);
-    assert.match(script, /@version\s+1\.59\.5\n/);
-    assert.match(script, /@description\s+v1\.59\.5：/);
-    assert.match(script, /const CURRENT_VERSION = '1\.59\.5';/);
+    assert.match(script, /@version\s+1\.59\.9\n/);
+    assert.match(script, /@description\s+v1\.59\.9：/);
+    assert.match(script, /const CURRENT_VERSION = '1\.59\.9';/);
     // 物品菜单「库存核算」入口与选择物品浮层共用原料提示（防止再次漏接）
     assert.match(script, /if \(addedNow\) showInventoryAddedInfo\(uid, id, addedNow\.qty, addedNow\.price, addedNow\.sourceKind\)/);
     assert.match(script, /function cloudChoice\(title, message, confirmText, cancelText\)/);
@@ -806,7 +806,7 @@ test('v1.58.5：手动价只锁定生产成品，生产消耗批次仍随上游�
 test('v1.59.3：自动收菜按农田批量发送 + 串行限流队列 + 命中限速退避', () => {
     const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8').replace(/\r\n/g, '\n');
     // 串行队列与间隔常量
-    assert.match(script, /const HARVEST_SEND_GAP_MS = 450;/);
+    assert.match(script, /const HARVEST_SEND_GAP_MS = 500;/);
     assert.match(script, /const HARVEST_MAX_GAP_MS = 3000;/);
     assert.match(script, /const HARVEST_BACKOFF_MS = 15000;/);
     assert.match(script, /const harvestQueue = \[\];/);
@@ -858,4 +858,90 @@ test('v1.59.5：研究按钮合并为单一按钮——未满走原生确认弹�
     // 构建产物同步
     assert.match(script, /function researchSlots\(\)/);
     assert.match(script, /u\.confirmResearchQueue\(facility, view, researchSlots\(\)\.busy\)/);
+});
+
+test('v1.59.6：服务端「作物尚未成熟」触发种植数据刷新，修复快照过期导致的重复误判', () => {
+    const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8').replace(/\r\n/g, '\n');
+    // 错误码识别（字符串回包 + 对象回包摊平）
+    assert.match(script, /const isPlantNotReady = function \(c\)/);
+    assert.match(script, /\/plant_not_ready\|作物尚未成熟\|作物未成熟\/i\.test\(text\)/);
+    assert.match(script, /if \(isPlantNotReady\(c\)\) \{/);
+    assert.match(script, /try \{ onHarvestNotReady\(\); \} catch \(e3\)/);
+    // 刷新实现：节流 + 冷却 + 清队列停泵 + plant_get_data
+    assert.match(script, /const NOT_READY_REFRESH_GAP_MS = 5000;/);
+    assert.match(script, /const NOT_READY_COOLDOWN_MS = 8000;/);
+    assert.match(script, /function onHarvestNotReady\(\)/);
+    assert.match(script, /if \(now - notReadyRefreshAt < NOT_READY_REFRESH_GAP_MS\) return;/);
+    assert.match(script, /notReadyCooldownUntil = now \+ NOT_READY_COOLDOWN_MS;/);
+    assert.match(script, /MSG\.send\('plant_get_data'\);/);
+    // 冷却在主循环生效，刷新落定前不重复误判
+    const tick = script.match(/function tickPlanting\(\)[\s\S]*?\n        \}/);
+    assert.ok(tick, 'tickPlanting 存在');
+    assert.match(tick[0], /if \(Date\.now\(\) < notReadyCooldownUntil\) return;/);
+});
+
+test('v1.59.7：收获发包基础间隔 500ms，全局串行队列覆盖不同星球相邻请求', () => {
+    const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8').replace(/\r\n/g, '\n');
+    // 基础间隔 500ms（跨星球/同星球相邻请求共用），退避后上限仍是 3000ms
+    assert.match(script, /const HARVEST_SEND_GAP_MS = 500;/);
+    assert.match(script, /const HARVEST_MAX_GAP_MS = 3000;/);
+    assert.match(script, /let harvestGapMs = HARVEST_SEND_GAP_MS;/);
+    // 全局单队列：按星球→农田遍历聚合，所有请求进同一个队列，pump 串行发送
+    const tick = script.match(/function tickPlanting\(\)[\s\S]*?\n        \}/);
+    assert.ok(tick, 'tickPlanting 存在');
+    assert.match(tick[0], /eachFarm\(function \(farm\)/);
+    assert.match(tick[0], /harvestQueue\.push\(\{ farmId: farm\.id, plotIdxs: plotIdxs \}\);/);
+    assert.match(script, /if \(harvestQueue\.length\) pumpHarvestQueue\(\);/);
+    // pump 单条发送 + 间隔定时器（唯一定时器驱动，保证任意相邻请求 >= harvestGapMs）
+    assert.match(script, /const task = harvestQueue\.shift\(\);/);
+    assert.match(script, /}, harvestGapMs\);/);
+    // 命中限速仍自适应翻倍，冷却恢复回落到同一常量
+    assert.match(script, /harvestGapMs = Math\.min\(harvestGapMs \* 2, HARVEST_MAX_GAP_MS\);/);
+    assert.match(script, /if \(harvestGapMs === HARVEST_SEND_GAP_MS\) return;/);
+});
+
+test('v1.59.8：开局发包闸门——5 秒静默复用原生回包，收菜/钓鱼首轮错峰', () => {
+    const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8').replace(/\r\n/g, '\n');
+    const source = fs.readFileSync(path.join(root, 'src/enhancements.js'), 'utf8').replace(/\r\n/g, '\n');
+    // 闸门常量与状态对象
+    assert.match(script, /const BOOT_QUIET_MS = 5000;/);
+    assert.match(script, /const BOOT_QUIET_MAX_MS = 15000;/);
+    assert.match(script, /const BOOT_HARVEST_FIRST_MS = 10000;/);
+    assert.match(script, /const BOOT_FISH_FIRST_MS = 15000;/);
+    assert.match(script, /const bootGate = window\.__NEK_BOOT_GATE__ = \{/);
+    // 三段式 quiet：最小静默 / 硬上限兜底 / 就绪提前放行
+    assert.match(script, /if \(age < BOOT_QUIET_MS\) return true;/);
+    assert.match(script, /if \(age >= BOOT_QUIET_MAX_MS\) return false;/);
+    assert.match(script, /return !this\.ready;/);
+    // 握手回包触发解锁
+    assert.match(script, /function installBootGate\(\)/);
+    assert.match(script, /typeof MSG\.handlers\.init_character_data !== 'function'/);
+    assert.match(script, /bootGate\.ready = true;/);
+    assert.match(script, /installBootGate\(\);   \/\/ 开局发包闸门/);
+    // 收菜/钓鱼首轮错峰 + 周期 tick 兜底
+    assert.match(script, /setTimeout\(harvestTick, BOOT_HARVEST_FIRST_MS\);/);
+    assert.match(script, /setTimeout\(fishTimerTick, BOOT_FISH_FIRST_MS\);/);
+    assert.match(script, /if \(window\.__NEK_BOOT_GATE__ && window\.__NEK_BOOT_GATE__\.quiet\(\)\) return;   \/\/ 开局静默期兜底/);
+    // controller 钩子：build 注入 bootGate，tick / requestInfo / requestSnapshot 均受闸门约束
+    assert.match(source, /if \(typeof env\.bootGate === 'function' && env\.bootGate\(\)\) return;/);
+    assert.match(source, /function bootQuiet\(\) \{ return typeof env\.bootGate === 'function' && env\.bootGate\(\); \}/);
+    assert.equal((source.match(/if \(bootQuiet\(\)\) return;/g) || []).length, 2, 'requestInfo 与 requestSnapshot 各一处闸门');
+    assert.match(script, /bootGate: \(\) => !!\(window\.__NEK_BOOT_GATE__ && window\.__NEK_BOOT_GATE__\.quiet\(\)\),/);
+});
+
+test('v1.59.9：开局提示复用游戏原生顶栏通知，固定文案 5 秒一次性展示', () => {
+    const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8').replace(/\r\n/g, '\n');
+    // 固定文案与时长，无倒计时
+    assert.match(script, /const BOOT_NOTICE_TEXT = '小助手已启用，防断流静默中，5秒后开始处理队列信息';/);
+    assert.match(script, /const BOOT_NOTICE_MS = 5000;/);
+    // 复用原生顶栏通知（tip 类型 + autoClose 5000ms）
+    assert.match(script, /UI\.notifier\.show\(BOOT_NOTICE_TEXT, 'tip', BOOT_NOTICE_MS\);/);
+    const fn = script.slice(script.indexOf('function showBootNotice()'), script.indexOf('// 游戏 v1205 起服务端'));
+    assert.ok(fn.length > 0 && !/setInterval|textContent\s*=/.test(fn));
+    // 只显示一次；UI 未就绪时短轮询，静默期已过则不再补发过期提示
+    assert.match(script, /if \(window\.__NEK_BOOT_NOTICE_SHOWN__\) return;/);
+    assert.match(script, /window\.__NEK_BOOT_NOTICE_SHOWN__ = true;/);
+    assert.match(script, /if \(Date\.now\(\) - bootGate\.startAt >= BOOT_QUIET_MS\) return;/);
+    assert.match(script, /setTimeout\(showBootNotice, 100\);/);
+    assert.match(script, /showBootNotice\(\);    \/\/ 开局静默提示/);
 });

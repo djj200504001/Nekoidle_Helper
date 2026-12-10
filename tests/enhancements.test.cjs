@@ -364,3 +364,12 @@ test('任务错误退避，关闭任务开关停止接取与领奖', () => {
     h.core.setting('questAccept', false); h.core.setting('questReward', false); h.advance(60000); h.core.tick();
     assert.equal(h.sent.length, 2);
 });
+test('开局静默期闸门：静默期内不发包，解除后恢复查询', () => {
+    const h = harness(); h.onlyResearch();
+    h.env.bootGate = () => true;
+    h.core.tick();
+    assert.deepEqual(h.sent, [], '静默期内 controller 不发出任何请求');
+    h.env.bootGate = () => false;
+    h.core.tick();
+    assert.equal(h.sent[0]?.type, 'research_info', '解除静默后恢复读取研究数据');
+});
