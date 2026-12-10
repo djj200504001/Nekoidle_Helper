@@ -20,7 +20,9 @@ function setup() {
         if (text) el.textContent = text; parent?.appendChild(el); return el;
     };
     const ui = {
-        researchInfo: { task: null, levels: {} }, researchOffset: 0,
+        researchInfo: { task: null, levels: {}, queue: [], pending: [], queueMax: 2 }, researchOffset: 0,
+        formatResearchDuration: () => '',
+        confirmResearchQueue(facility, project, isQueue) { calls.push(['confirmResearchQueue', this, facility, project, isQueue]); },
         getActionLevelState: () => ({ successRate: 100 }), getCookingLevelState: () => ({ successRate: 100 }),
         getRewardBonusEffect: () => 0, getActionChestPreview: () => [],
         notifier: { show: (...args) => notifications.push(args) },
@@ -110,19 +112,41 @@ function setup() {
         if (!options.fallback) iconHolder.appendChild(icon);
         return { root, row, name, icon, section };
     }
-    return { feature, ui, msg, game, data, quantities, sent, notifications, popups, calls, helpModals, document, node, output, intervals, listeners, enable: v => { enabled = v; }, setNarrow: v => { narrow = v; } };
+    // v1.59.5 合并按钮分流测试：直接设置游戏原生研究队列的占用状态
+    const fillGameQueue = () => { ui.researchInfo.queue = [{ id: 1, projectId: 99, level: 0 }, { id: 2, projectId: 98, level: 0 }]; };
+    const emptyGameQueue = () => { ui.researchInfo.queue = []; };
+    return { feature, ui, msg, game, data, quantities, sent, notifications, popups, calls, helpModals, document, node, output, intervals, listeners,
+        enable: v => { enabled = v; }, setNarrow: v => { narrow = v; }, fillGameQueue, emptyGameQueue };
 }
 
-test('研究开始按钮旁加入队列按钮，点击展示记录与材料预留，保持背包不变', () => {
+test('合并按钮：队列未满直接走原生确认弹窗，队列已满暂存到本地队列，背包不变', () => {
     const h = setup(), facility = h.data.research.facilities[0];
     const row = h.ui.createResearchProjectRow(facility, { id: 11, level: 0, maxLevel: 30, locked: false });
     h.document.body.appendChild(row);
     const action = row.querySelector('.research-project-action');
-    assert.equal(action.children.length, 2); assert.equal(action.children[1].textContent, '加入研究队列');
-    assert.ok(action.children[1].classList.contains('research-start-btn'));
+    // v1.59.5：原生按钮被隐藏，只剩一个合并按钮；未占用时文案为「开始研究」
+    assert.equal(action.children.length, 2);
+    const nativeBtn = action.querySelector('[data-nek-native-research-btn]');
+    assert.ok(nativeBtn && nativeBtn.hidden, '原生按钮被隐藏');
+    const control = action.querySelector('.nek-research-add');
+    assert.equal(control.textContent, '开始研究');
+    assert.ok(control.classList.contains('research-start-btn'));
     assert.equal(h.calls[0][1], h.ui);
-    const before = { ...h.quantities }; action.children[1].fire('click');
+    const before = { ...h.quantities };
+    // 未满：直接调原生确认弹窗，不写本地队列、不发消息、不动背包
+    control.fire('click');
     assert.deepEqual(h.quantities, before); assert.equal(h.sent.length, 0);
+    assert.equal(h.calls.filter(c => c[0] === 'confirmResearchQueue').length, 1);
+    assert.equal(h.feature.core.view().queue.entries.length, 0);
+    // 已满：同一按钮改走本地暂存
+    h.fillGameQueue();
+    const row2 = h.ui.createResearchProjectRow(facility, { id: 11, level: 0, maxLevel: 30, locked: false });
+    h.document.body.appendChild(row2);
+    const control2 = row2.querySelector('.nek-research-add');
+    assert.equal(control2.textContent, '暂存队列');
+    control2.fire('click');
+    assert.deepEqual(h.quantities, before); assert.equal(h.sent.length, 0);
+    assert.equal(h.calls.filter(c => c[0] === 'confirmResearchQueue').length, 1);  // 未再调原生
     const panel = h.ui.researchRoot.querySelector('.nek-research-queue');
     assert.ok(panel.classList.contains('neon-section'));
     // v1.42.0 面板内不再放开关（设置页已有同款），只保留说明/状态/条目/汇总
@@ -134,8 +158,9 @@ test('研究开始按钮旁加入队列按钮，点击展示记录与材料预�
     panel.querySelector('.icon-help').fire('click');
     assert.equal(h.helpModals.length, 1);
     assert.equal(h.helpModals[0][0], '研究队列帮助');
-    assert.match(h.helpModals[0][1], /加入队列仅预留材料/);
-    assert.match(h.helpModals[0][1], /开研时才扣除/);
+    assert.match(h.helpModals[0][1], /有空位时点它直接加入游戏队列/);
+    assert.match(h.helpModals[0][1], /队列已满时点它暂存到小助手队列/);
+    assert.match(h.helpModals[0][1], /可在游戏内移出并退还材料/);
     panel.querySelector('.nek-research-entry .btn').fire('click');
     assert.equal(h.feature.core.view().queue.entries.length, 0);
 });
@@ -151,8 +176,10 @@ test('待加入卡片按计划执行等级显示：进行中的研究占一级�
     assert.equal(passed.effect, 16.6);                       // (1000+60×11)/100
     assert.equal(passed.nextEffect, 17.2);                   // (1000+60×12)/100
     const action = row.querySelector('.research-project-action');
-    const addBtn = [...action.children].find(c => c.textContent === '加入研究队列');
+    const addBtn = [...action.children].find(c => c.classList.contains('nek-research-add'));
     assert.ok(addBtn);
+    // 有进行中任务（占用 1/2）；填满原生队列后该按钮暂存到小助手队列。
+    h.fillGameQueue();
     // 入队成功后重渲染页面（卡片随计划等级推进），队列条目为 Lv.12 → Lv.13
     let rendered = 0; const origRender = h.ui.renderResearchPage;
     h.ui.renderResearchPage = function () { rendered++; return origRender.apply(this, arguments); };
@@ -186,7 +213,8 @@ test('待加入卡片材料行显示扣除队列预留后的可用数量，不�
     let helds = row.querySelectorAll('.quantity-display');
     assert.equal(helds[0].querySelector('span').textContent, '持有');
     assert.equal(helds[0].querySelector('.quantity-value').textContent, '10,000');
-    // 入队一条：卡片重绘后材料行变「可用」（扣除预留 500/100）
+    // 原生队列满时暂存一条：卡片重绘后材料行变「可用」（扣除预留 500/100）
+    h.fillGameQueue();
     row.querySelector('.nek-research-add').fire('click');
     row = h.ui.createResearchProjectRow(facility, Object.assign({}, view));
     h.document.body.appendChild(row);
@@ -222,6 +250,7 @@ test('材料不足仍可加入研究队列：仅提示不拦截，提示以 erro
     // 分析数据只剩 100，低于队列预留合计（500）
     h.quantities['9610-0'] = 100;
     const view = { id: 11, name: '绒毛解析', level: 0, maxLevel: 30, locked: false, cost: { reportItem: 9610, reports: 500, elementItem: 1101, elementQuantity: 100 } };
+    h.fillGameQueue();
     const row = h.ui.createResearchProjectRow(facility, Object.assign({}, view));
     h.document.body.appendChild(row);
     row.querySelector('.nek-research-add').fire('click');
@@ -231,14 +260,16 @@ test('材料不足仍可加入研究队列：仅提示不拦截，提示以 erro
     assert.match(h.notifications[0][0], /已加入研究队列/);          // 未拦截
     assert.match(h.notifications[0][0], /等待材料补充/);
     assert.equal(h.feature.core.view().queue.entries.length, 1);  // 条目实际入队
-    // 队首等待机制兜底：开研确认时材料不足保持等待
+    // 队首等待机制兜底：服务队列腾出空位后，材料不足仍保持等待
+    h.emptyGameQueue();
     h.feature.core.tick();
     assert.match(h.feature.core.view().researchStatus, /材料不足/);
 });
 test('研究队列面板嵌入列表滚动流并支持点击标题折叠吸顶', () => {
     const h = setup(), facility = h.data.research.facilities[0];
     const row0 = h.ui.createResearchProjectRow(facility, { id: 11, level: 0, maxLevel: 30, locked: false });
-    row0.querySelector('.nek-research-add').fire('click');   // 入队一条，供折叠缺料摘要用例使用
+    h.fillGameQueue();
+    row0.querySelector('.nek-research-add').fire('click');   // 暂存一条，供折叠缺料摘要用例使用
     // 手机端：面板插入在 researchRoot（项目列表滚动容器）开头，而非固定 taskHost
     const panel = h.ui.researchRoot.querySelector('.nek-research-queue');
     assert.ok(panel && h.ui.researchRoot.firstElementChild === panel);
@@ -267,6 +298,7 @@ test('研究队列面板嵌入列表滚动流并支持点击标题折叠吸顶',
     assert.ok(!panel.classList.contains('nek-collapsed'), '滚回原位自动展开');
     // 折叠标题条红色缺料摘要：队首材料不足时折叠才显示（含「材料不足」的 researchStatus）
     h.quantities['9610-0'] = 100;                      // 低于预留合计 500 → 队首等待材料补充
+    h.emptyGameQueue();                                 // 服务队列腾出空位，让 tick 进入材料检查
     h.feature.core.tick();
     h.feature.decorate();
     panel._rectTop = -10;

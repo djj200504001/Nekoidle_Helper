@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         银河猫娘放置小助手
 // @namespace    https://nekoidle.com/
-// @version      1.59.3
-// @description  v1.59.3：自动收菜改为复用游戏原生「全部收获」批量协议——每个农田只发一条 plant_harvest（不传 plot_index），服务端一次收完该农田所有成熟地块并自动跳过锁定地块，从根源上避免逐地块请求触发 request_too_frequent 限速；多个农田仍串行间隔发送并保留限速退避。v1.59.2——自动收菜改串行队列间隔发送（450ms 起），命中限速后退避 15 秒并自适应加大间隔，5 分钟无触发自动恢复。v1.59.1——适配游戏 v1205 更新，服务端 error 对象回包摊平成可读文案；自动收菜补齐新版种植状态字段并兼容数组/对象地块，成熟判断按 mature_at/growth_progress 双口径；收获成果数量只累加有限数值。v1.59.0——采集/生产/烹饪/炼金共用经验效率、目标等级计算与快捷按钮组件，删除重复实现；满级隐藏计算模块与升级次数按钮，保留背包可执行次数按钮。v1.58.9——修复从物品菜单「库存核算」加入账本时未弹出原料提示浮窗——该入口与「选择物品」浮层统一提示直接生产原料并支持一键加入。v1.58.8——库存核算物品名复用游戏原生悬浮说明与点击菜单，三角独立热区扩大；单价浮窗中间按钮改「清空」——仅清单价数据、保留批次与预警；加入核算后浮窗提示直接生产原料并支持一键加入；云同步二选一改用游戏内浮窗替代系统弹窗。v1.58.7——生产回包 remove 按背包堆叠 ID 反查真实用料——替换食材/多倍行动不再误用配方原物品或把堆叠 ID 当物品 ID；记账时机与差额口径不变。v1.58.6——移植远端逐层补货计划——库存核算页新增「查看补货计划」，按双阈值汇总预警物品，递归展开配方并合并建议采购/计划生产/需自行获取数量。v1.58.5——修正手动价语义——仅生产成品手动录入的综合单价锁定，生产消耗批次的手动价参与上游价重算。v1.58.4——成品综合单价悬浮显示完整价格计算公式；预警浮窗拆为数值与当日峰值百分比双条件，均为 0 关闭。v1.58.3——生产成品改为一个队列一条批次，材料跨种类/跨批次成本合计后除以总产出得综合单价；旧拆分批次自动合并；缺报价与补录重算按队列生效。v1.58.2——库存核算新增清空数据按钮、移除物品无需二次确认；缺报价与补录重算支持历史批次（按同队列消耗反推来源）。v1.58.1——库存核算不再自动纳入新进仓库物品；生产成品按 FIFO 来源批次拆分单价，缺价显示「XX物品缺报价」并在补录后自动重算，手动录入价优先。v1.58.0——修复生产账本补记反复触发云同步（低优先级合并 + 相同内容不重复上传）；库存核算标签前置并修复物品详情跳转；展开斑马纹悬浮查看批次细节；物品列收窄一半、预警列后加删除按钮；队列按钮行新增库存提醒按钮。v1.57.0——新增库存核算页（成本核算页第二标签）——按「初始库存（仓库无货填0）+ 借贷流水」记账，批次明细逐列对齐、初始库存置顶、借/贷方向标注、预警列显示实时比例，市场分类筛选+搜索选物品，市场交易与历史记录标记式校验，流水保留最近200条并纳入云同步；物品菜单「库存成本」改为「库存核算」跳转。v1.56.0——修复部分成交收购单的库存成本——结算项自带 side/price，改为直接按结算项的求购单价核算（side=2 入库、item=1 金币找零排除），分批成交分别点领取各自按该批成交价入库加权，不再依赖订单列表。v1.55.0——挂单收购物品后库存成本不更新修复：挂单成交先进结算池、领取才入库，领取时按结算 order_id 从订单取真实成交价，入库回包按该价加权（本地有库存但未录成本时直接采用成交价）；移除挂单回包误清空暂存单价与 120 秒过期限制。v1.54.0——成本核算材料树复用游戏原生交互——悬浮材料名显示物品文字说明、点击弹出原生物品菜单（含查看辞典/兑换/库存成本）；成本核算清单与库存成本数据的写入纳入云同步标记（增改条目、录入/清空库存成本、市场买入加权后立即触发上传），不再依赖其他操作顺带上传。v1.53.0——成本核算卡片展开标题左侧加三角指示（展开后旋转）；市场详情只对生产/烹饪成品显示「精算」按钮；成本核算（侧栏入口+精算）改为独立设置开关并纳入云同步；烹饪/生产/采集列表优化、点金辅助、农业辅助五项合并为设置页「生产采集界面优化」一个开关。v1.52.0——库存成本输入限两位小数；小计括号差额为 +0 时不显示；成本核算清单与库存成本纳入云同步（整份覆盖、归一化比对）；云同步改为连续 3 条修改或停止修改 5 秒后上传，云端旧脚本无法本地覆盖的字段暂存并在上传时原样带回。v1.51.0——成本核算卡片改为「直接买入材料」「从基础原料制作」两个可展开块——前者仅列一层直接材料、含库存成本列与按出售/收购小计的括号差额（正数绿字、负数红字），后者列完整逐层树、无库存成本列与括号；展开状态跨重绘保留。v1.50.0——修复小计括号差额：中间产物自身录有库存成本时按它核算，不再误展开子节点显示 +0；成本核算页改为复用主脚本行情 API（含 v1.44.4 单物品强刷修复），缺报价材料恢复行情后自动重绘，不再另拉全量快照自造取数。v1.49.0——修复替换食材按钮尺寸（不再覆盖原生 .btn 字号/内边距）；「仓库成本」改名「库存成本」，录入浮窗改确定/清空/取消三按钮；悬停物品行情新增库存成本行；成本表用量并入材料列（x数字）、第二列改库存成本，最终小计括号显示市场小计−库存合计差额。v1.48.0——物品菜单新增彩色像素图标「仓库成本」（背包无该物品时隐藏，录入浮窗默认填左一价，确定保存、点外部关闭），市场买入后按库存与成交价加权更新本地成本；替换食材按钮与删除按钮等高；面包等战斗掉落物改标「战斗掉落」。v1.47.1——修复成本核算侧栏图标显示样式差异、精算按钮样式，选择浮层筛选点击消失与图标重叠（全部档不显示第二层），采集/掉落类食材误标「配方不可用」，替换食材改用游戏原生选择界面。v1.47.0——成本核算界面改炼金式两层筛选图标网格（全部/生产/烹饪各四分支）；侧栏入口换趋势图表图标；市场详情收藏旁新增「精算」按钮一键加入/剔除清单；成本核算支持烹饪配方与「食材重构」替代食材（研究 126 解锁后显示替换按钮）。v1.46.2——修复全量市场快照漏物品（如无卖单的松露意面）时误判「暂无市场行情」——缺底数先走单物品强刷确认，失败延时重试，快照到达后恢复同物品其他等级。v1.46.1——统一成本核算入口的侧栏文字样式，并换用表格图标。v1.46.0——成本核算支持自选清单与宽屏双列。v1.45.2——收紧成本表，材料用量与双侧报价分列对齐。v1.45.1——修复成本核算页展开长配方后无法滚动的问题。v1.45.0——新增奇点科技生产成本核算，可逐层展开至采集和梳毛原料。v1.44.3——修复云同步开关与预约恢复、研究账号切换、定时钓鱼队列恢复及构建校验。v1.44.2——修复研究队列云同步「已完成研究复活」竞态——云端旧队列覆盖本地时，按游戏实时等级过滤掉目标已达成的条目（与 plan()/settleSubmitted 同口径，含正在研究任务 +1），比对时同口径过滤避免每次刷新误报覆盖。v1.44.1——toolbar「手动云同步」按钮改为与签到按钮同款青色发光样式（文字由「同步」改「手动云同步」）。v1.44.0——云同步新增市场「我的收藏」同步（localStorage.favorite 的 itemId 数组，归一化去重排序后入 payload；挂钩 Utils.setData 自动上传；云端覆盖前弹窗对比两端收藏数量由用户决定整份覆盖）+ toolbar 签到按钮旁新增「同步」按钮（仅上传本地到云端，不拉取）。v1.43.7——修复刷新时误报「云端已覆盖本地」——开关按脚本真实语义归一化比对（null 或 1 都=开、0=关），null 与 1 不再判为不同；研究按钮缺料红框内发光改呼吸动画。v1.43.6——研究队列按钮缺料提示——队首材料确实不足（复用研究队列已有的 researchStatus 判定）时，快捷按钮红边框 + 红色内发光、字保持黑色，title 补注「队首材料不足，等待补充」。v1.43.5——pull 绑定到游戏主界面顶栏 toolbar-container——进入游戏（含刷新、回退登录页后重新进入）时各发一次 GET，同一节点只拉一次、回退清空以允许再拉；服务端 GET/GET 与 PUT/PUT 各自 2 秒限流、两者互不干扰。v1.43.4——修复刷新不发 pull：从 document-idle 延后到主界面就绪后再拉。v1.43.3——云同步 uid 安全加固——覆盖/上传前实时校验当前游戏玩家 uid（pull 请求前后双闸、push 上传前后双闸、flush 检测账号切换丢弃旧状态），防止 A 回退登录页后 B 登录被 A 的云端配置串号覆盖。v1.43.2——云同步与脚本加载并行——4 个 init 立即执行不等网络，服务端不可达/挂起都不影响加载（单次请求 3 秒超时）；启动只 pull 不 push，拉取后与本地比对，一致不覆盖不通知，仅云端覆盖本地 / push 成功 / push 失败三类用通知栏反馈；回退登录页不 push、不 pull；未登录不同步、不等待 uid；设置页云同步开关，本地设置/研究队列/钓鱼预约变化时 2 秒节流自动上传；首次开启云端有数据则二选一，无数据静默启用；钓鱼预约新增 day 日期字段跨日不同步；队列条目去 submitted、本地租约不进 payload；明文 JSON + XOR/Base64 混淆传输。自动收菜按钮 60 秒往返进度 CSS keyframes 动画；研究队列（预留材料与自动结算）、自动接受任务/领奖、市场行情、采集/生产/烹饪详情优化、防呆设置、点金辅助、农业辅助（自动收菜+好友农场预览）、检查更新、定时钓鱼、炼金经验效率与越级计算等，详见脚本正文。
+// @version      1.59.5
+// @description  v1.59.5：研究项目旁的「开始研究/加入队列」与「加入研究队列」合并为一个按钮——游戏队列未满时点它直接走原生确认弹窗加入队列；队列已满时改为暂存到小助手队列，空出后自动补入。v1.59.4——适配游戏新增的原生研究队列——开研改用 research_queue_add 按游戏队列空位逐条补入（材料加入游戏队列时由游戏扣除，可在游戏内移出退材料），排队项与待确认项计入后续层级计费；到期先 research_status 推进队列再由 research_finish 一次结算 pending；研究队列不再受 100 项上限阻塞在开研环节。v1.59.3——自动收菜改为复用游戏原生「全部收获」批量协议——每个农田只发一条 plant_harvest（不传 plot_index），服务端一次收完该农田所有成熟地块并自动跳过锁定地块，从根源上避免逐地块请求触发 request_too_frequent 限速；多个农田仍串行间隔发送并保留限速退避。v1.59.2——自动收菜改串行队列间隔发送（450ms 起），命中限速后退避 15 秒并自适应加大间隔，5 分钟无触发自动恢复。v1.59.1——适配游戏 v1205 更新，服务端 error 对象回包摊平成可读文案；自动收菜补齐新版种植状态字段并兼容数组/对象地块，成熟判断按 mature_at/growth_progress 双口径；收获成果数量只累加有限数值。v1.59.0——采集/生产/烹饪/炼金共用经验效率、目标等级计算与快捷按钮组件，删除重复实现；满级隐藏计算模块与升级次数按钮，保留背包可执行次数按钮。v1.58.9——修复从物品菜单「库存核算」加入账本时未弹出原料提示浮窗——该入口与「选择物品」浮层统一提示直接生产原料并支持一键加入。v1.58.8——库存核算物品名复用游戏原生悬浮说明与点击菜单，三角独立热区扩大；单价浮窗中间按钮改「清空」——仅清单价数据、保留批次与预警；加入核算后浮窗提示直接生产原料并支持一键加入；云同步二选一改用游戏内浮窗替代系统弹窗。v1.58.7——生产回包 remove 按背包堆叠 ID 反查真实用料——替换食材/多倍行动不再误用配方原物品或把堆叠 ID 当物品 ID；记账时机与差额口径不变。v1.58.6——移植远端逐层补货计划——库存核算页新增「查看补货计划」，按双阈值汇总预警物品，递归展开配方并合并建议采购/计划生产/需自行获取数量。v1.58.5——修正手动价语义——仅生产成品手动录入的综合单价锁定，生产消耗批次的手动价参与上游价重算。v1.58.4——成品综合单价悬浮显示完整价格计算公式；预警浮窗拆为数值与当日峰值百分比双条件，均为 0 关闭。v1.58.3——生产成品改为一个队列一条批次，材料跨种类/跨批次成本合计后除以总产出得综合单价；旧拆分批次自动合并；缺报价与补录重算按队列生效。v1.58.2——库存核算新增清空数据按钮、移除物品无需二次确认；缺报价与补录重算支持历史批次（按同队列消耗反推来源）。v1.58.1——库存核算不再自动纳入新进仓库物品；生产成品按 FIFO 来源批次拆分单价，缺价显示「XX物品缺报价」并在补录后自动重算，手动录入价优先。v1.58.0——修复生产账本补记反复触发云同步（低优先级合并 + 相同内容不重复上传）；库存核算标签前置并修复物品详情跳转；展开斑马纹悬浮查看批次细节；物品列收窄一半、预警列后加删除按钮；队列按钮行新增库存提醒按钮。v1.57.0——新增库存核算页（成本核算页第二标签）——按「初始库存（仓库无货填0）+ 借贷流水」记账，批次明细逐列对齐、初始库存置顶、借/贷方向标注、预警列显示实时比例，市场分类筛选+搜索选物品，市场交易与历史记录标记式校验，流水保留最近200条并纳入云同步；物品菜单「库存成本」改为「库存核算」跳转。v1.56.0——修复部分成交收购单的库存成本——结算项自带 side/price，改为直接按结算项的求购单价核算（side=2 入库、item=1 金币找零排除），分批成交分别点领取各自按该批成交价入库加权，不再依赖订单列表。v1.55.0——挂单收购物品后库存成本不更新修复：挂单成交先进结算池、领取才入库，领取时按结算 order_id 从订单取真实成交价，入库回包按该价加权（本地有库存但未录成本时直接采用成交价）；移除挂单回包误清空暂存单价与 120 秒过期限制。v1.54.0——成本核算材料树复用游戏原生交互——悬浮材料名显示物品文字说明、点击弹出原生物品菜单（含查看辞典/兑换/库存成本）；成本核算清单与库存成本数据的写入纳入云同步标记（增改条目、录入/清空库存成本、市场买入加权后立即触发上传），不再依赖其他操作顺带上传。v1.53.0——成本核算卡片展开标题左侧加三角指示（展开后旋转）；市场详情只对生产/烹饪成品显示「精算」按钮；成本核算（侧栏入口+精算）改为独立设置开关并纳入云同步；烹饪/生产/采集列表优化、点金辅助、农业辅助五项合并为设置页「生产采集界面优化」一个开关。v1.52.0——库存成本输入限两位小数；小计括号差额为 +0 时不显示；成本核算清单与库存成本纳入云同步（整份覆盖、归一化比对）；云同步改为连续 3 条修改或停止修改 5 秒后上传，云端旧脚本无法本地覆盖的字段暂存并在上传时原样带回。v1.51.0——成本核算卡片改为「直接买入材料」「从基础原料制作」两个可展开块——前者仅列一层直接材料、含库存成本列与按出售/收购小计的括号差额（正数绿字、负数红字），后者列完整逐层树、无库存成本列与括号；展开状态跨重绘保留。v1.50.0——修复小计括号差额：中间产物自身录有库存成本时按它核算，不再误展开子节点显示 +0；成本核算页改为复用主脚本行情 API（含 v1.44.4 单物品强刷修复），缺报价材料恢复行情后自动重绘，不再另拉全量快照自造取数。v1.49.0——修复替换食材按钮尺寸（不再覆盖原生 .btn 字号/内边距）；「仓库成本」改名「库存成本」，录入浮窗改确定/清空/取消三按钮；悬停物品行情新增库存成本行；成本表用量并入材料列（x数字）、第二列改库存成本，最终小计括号显示市场小计−库存合计差额。v1.48.0——物品菜单新增彩色像素图标「仓库成本」（背包无该物品时隐藏，录入浮窗默认填左一价，确定保存、点外部关闭），市场买入后按库存与成交价加权更新本地成本；替换食材按钮与删除按钮等高；面包等战斗掉落物改标「战斗掉落」。v1.47.1——修复成本核算侧栏图标显示样式差异、精算按钮样式，选择浮层筛选点击消失与图标重叠（全部档不显示第二层），采集/掉落类食材误标「配方不可用」，替换食材改用游戏原生选择界面。v1.47.0——成本核算界面改炼金式两层筛选图标网格（全部/生产/烹饪各四分支）；侧栏入口换趋势图表图标；市场详情收藏旁新增「精算」按钮一键加入/剔除清单；成本核算支持烹饪配方与「食材重构」替代食材（研究 126 解锁后显示替换按钮）。v1.46.2——修复全量市场快照漏物品（如无卖单的松露意面）时误判「暂无市场行情」——缺底数先走单物品强刷确认，失败延时重试，快照到达后恢复同物品其他等级。v1.46.1——统一成本核算入口的侧栏文字样式，并换用表格图标。v1.46.0——成本核算支持自选清单与宽屏双列。v1.45.2——收紧成本表，材料用量与双侧报价分列对齐。v1.45.1——修复成本核算页展开长配方后无法滚动的问题。v1.45.0——新增奇点科技生产成本核算，可逐层展开至采集和梳毛原料。v1.44.3——修复云同步开关与预约恢复、研究账号切换、定时钓鱼队列恢复及构建校验。v1.44.2——修复研究队列云同步「已完成研究复活」竞态——云端旧队列覆盖本地时，按游戏实时等级过滤掉目标已达成的条目（与 plan()/settleSubmitted 同口径，含正在研究任务 +1），比对时同口径过滤避免每次刷新误报覆盖。v1.44.1——toolbar「手动云同步」按钮改为与签到按钮同款青色发光样式（文字由「同步」改「手动云同步」）。v1.44.0——云同步新增市场「我的收藏」同步（localStorage.favorite 的 itemId 数组，归一化去重排序后入 payload；挂钩 Utils.setData 自动上传；云端覆盖前弹窗对比两端收藏数量由用户决定整份覆盖）+ toolbar 签到按钮旁新增「同步」按钮（仅上传本地到云端，不拉取）。v1.43.7——修复刷新时误报「云端已覆盖本地」——开关按脚本真实语义归一化比对（null 或 1 都=开、0=关），null 与 1 不再判为不同；研究按钮缺料红框内发光改呼吸动画。v1.43.6——研究队列按钮缺料提示——队首材料确实不足（复用研究队列已有的 researchStatus 判定）时，快捷按钮红边框 + 红色内发光、字保持黑色，title 补注「队首材料不足，等待补充」。v1.43.5——pull 绑定到游戏主界面顶栏 toolbar-container——进入游戏（含刷新、回退登录页后重新进入）时各发一次 GET，同一节点只拉一次、回退清空以允许再拉；服务端 GET/GET 与 PUT/PUT 各自 2 秒限流、两者互不干扰。v1.43.4——修复刷新不发 pull：从 document-idle 延后到主界面就绪后再拉。v1.43.3——云同步 uid 安全加固——覆盖/上传前实时校验当前游戏玩家 uid（pull 请求前后双闸、push 上传前后双闸、flush 检测账号切换丢弃旧状态），防止 A 回退登录页后 B 登录被 A 的云端配置串号覆盖。v1.43.2——云同步与脚本加载并行——4 个 init 立即执行不等网络，服务端不可达/挂起都不影响加载（单次请求 3 秒超时）；启动只 pull 不 push，拉取后与本地比对，一致不覆盖不通知，仅云端覆盖本地 / push 成功 / push 失败三类用通知栏反馈；回退登录页不 push、不 pull；未登录不同步、不等待 uid；设置页云同步开关，本地设置/研究队列/钓鱼预约变化时 2 秒节流自动上传；首次开启云端有数据则二选一，无数据静默启用；钓鱼预约新增 day 日期字段跨日不同步；队列条目去 submitted、本地租约不进 payload；明文 JSON + XOR/Base64 混淆传输。自动收菜按钮 60 秒往返进度 CSS keyframes 动画；研究队列（预留材料与自动结算）、自动接受任务/领奖、市场行情、采集/生产/烹饪详情优化、防呆设置、点金辅助、农业辅助（自动收菜+好友农场预览）、检查更新、定时钓鱼、炼金经验效率与越级计算等，详见脚本正文。
 // @author       一心不乱
 // @match        https://nekoidle.com/*
 // @match        https://nekoidle.net/*
@@ -3080,6 +3080,16 @@
                 const levels = Object.assign({}, c?.levels || {});
                 const active = c?.task;
                 if (active) levels[active.projectId] = (Number(levels[active.projectId]) || 0) + 1;
+                // 原生研究队列：排队项与已完成待确认项同样占用后续层级，成本按排队后的目标等级计算，
+                // 与游戏 getResearchPendingCount / buildResearchProjectView 口径一致，避免重复排队与低估成本。
+                (c?.queue || []).forEach(row => {
+                    const id = Number(row?.projectId) || 0;
+                    if (id > 0) levels[id] = (Number(levels[id]) || 0) + 1;
+                });
+                (c?.pending || []).forEach(row => {
+                    const id = Number(row?.projectId) || 0;
+                    if (id > 0) levels[id] = (Number(levels[id]) || 0) + 1;
+                });
                 const totals = {};
                 const entries = state.queue.map(entry => {
                     const found = project(entry.projectId);
@@ -3145,7 +3155,7 @@
                 const last = p.entries[p.entries.length - 1];
                 const warn = lack.length ? '；材料不足：' + lack.map(id => env.itemName(Number(id)) + ' 缺 ' + (p.totals[id] - env.quantity(Number(id)))).join('、') + '（开研时将等待材料补充）' : '';
                 return { ok: true, warn: lack.length > 0, message: '已加入研究队列（' + (last.found ? last.found.project.name : '#' + last.entry.projectId) +
-                    ' Lv.' + last.level + '→Lv.' + last.targetLevel + '）；预留 ' + materialText(last.materials) + '（开研时才扣除）' + warn };
+                    ' Lv.' + last.level + '→Lv.' + last.targetLevel + '）；预留 ' + materialText(last.materials) + '（加入游戏研究队列时才扣除）' + warn };
             }
             function remove(entryKey) {
                 const c = context(), state = read();
@@ -3189,20 +3199,29 @@
                 snapshotAt = now();
                 try { env.send('init_character_data'); } catch (e) { /* 保持暂停直到快照到达 */ }
             }
+            // 服务端是否已接管本地队首：进行中的任务、排队项或等级已达目标（完成结算）任一成立即视为入队成功。
+            // 排队项按 projectId 匹配；同项目可能有多级排队，任一级存在即说明该项目已被服务端接管。
+            function serverHasEntry(c, projectId, targetLevel) {
+                const id = Number(projectId);
+                if (c.task && Number(c.task.projectId) === id) return true;
+                if ((c.queue || []).some(row => Number(row?.projectId) === id)) return true;
+                if ((c.pending || []).some(row => Number(row?.projectId) === id)) return true;
+                const actualLevel = Number(c.levels?.[id]) || 0;
+                return actualLevel >= targetLevel;
+            }
             function settleSubmitted(state, c, allowRetry) {
                 if (!state.readable) return;
                 const head = state.queue[0];
                 if (!head?.submitted) return;
                 const sent = head.submitted;
-                const actualLevel = Number(c.levels?.[head.projectId]) || 0;
-                if ((c.task && Number(c.task.projectId) === head.projectId && actualLevel + 1 === sent.targetLevel) || actualLevel >= sent.targetLevel) {
+                if (serverHasEntry(c, head.projectId, sent.targetLevel)) {
                     state.queue.shift();
-                    // 状态查询无法补发 research_started 的背包扣款，须刷新角色快照。
+                    // 状态查询无法补发原生回包的背包扣款，须刷新角色快照。
                     if (allowRetry) questNeedsSync = researchNeedsRefresh = true;
                 } else if (allowRetry && now() - sent.at >= 15000) {
                     delete head.submitted;
                     researchAfter = now() + 60000;
-                    researchStatus = '开研状态已核对，等待重试';
+                    researchStatus = '入队状态已核对，等待重试';
                 }
                 save(state);
             }
@@ -3213,7 +3232,7 @@
                     // 游戏切回前台或重连时也会主动拉取角色快照。
                     questNeedsSync = researchNeedsRefresh = true;
                     snapshotAt = now();
-                } else if (type === 'research_start' || type === 'research_finish') {
+                } else if (type === 'research_queue_add' || type === 'research_start' || type === 'research_finish') {
                     pendingResearch = { type, at: now(), automatic: false, projectId: Number(data?.projectId) };
                 } else if (type === 'quest_accept' || type === 'quest_reward') {
                     pendingQuest = { type, at: now(), automatic: false, questType: data?.type, id: data?.id };
@@ -3235,16 +3254,29 @@
                     return;
                 }
                 if (type === 'research_info' && content && Object.prototype.hasOwnProperty.call(content, 'task')) {
-                    // 开研前发出的查询可能延迟到达，不能用它判定本次开研失败。
+                    // research_status（到期推进）的回包就是 research_info，用它清除在途并继续流程；
+                    // 开研/入队的回包是 research_queue_added，开研前发出的旧查询不能判定本次失败。
+                    if (pendingResearch?.type === 'research_status') {
+                        pendingResearch = null; synced = true;
+                        return;
+                    }
                     if (pendingResearch && infoQuery?.pending !== pendingResearch) return;
                     synced = true;
                     if (!questNeedsSync) researchNeedsRefresh = false;
                     settleSubmitted(read(), c, true);
                     pendingResearch = null;
                     infoQuery = null;
-                } else if (type === 'research_started') {
+                } else if (type === 'research_queue_added') {
+                    // 加入队列成功：服务端已扣材料并写入 queue/task，确认本地队首已入队
                     settleSubmitted(read(), c, false);
                     pendingResearch = null; synced = !researchNeedsRefresh;
+                } else if (type === 'research_started') {
+                    // 兼容旧回包（服务端若仍对某些路径回 research_started）
+                    settleSubmitted(read(), c, false);
+                    pendingResearch = null; synced = !researchNeedsRefresh;
+                } else if (type === 'research_queue_removed') {
+                    // 队列项被移出：材料已返还，刷新快照避免本地预留下一步按旧材料判断
+                    researchNeedsRefresh = true;
                 } else if (type === 'research_finished') {
                     pendingResearch = null; synced = !researchNeedsRefresh;
                 } else if (type === 'research_error') {
@@ -3301,15 +3333,30 @@
                 if (!synced || !c.researchReady) { researchStatus = '正在读取研究数据'; requestInfo(); return; }
                 if (state.queue[0]?.submitted) { synced = false; requestInfo(); return; }
                 if (now() < researchAfter) return;
-                if (c.task) {
-                    const finish = Number(c.task.finishTime);
-                    if (Number.isFinite(finish) && finish > 0 && finish * 1000 <= c.researchNow) {
-                        researchStatus = state.settings.researchFinish ? '正在领取已完成研究' : '研究已到期，等待领取';
-                        if (state.settings.researchFinish && !c.researchSettling) send('research_finish', undefined, 'research');
-                    } else researchStatus = '等待当前研究完成';
+
+                // ① 领取：pending（已完成待确认）非空 → research_finish 一次结算全部；
+                //    当前任务到期但尚未进入 pending → 先 research_status 让服务端推进队列。
+                const pendingCount = (c.pending || []).length;
+                const taskDone = !!(c.task && Number(c.task.finishTime) > 0 && Number(c.task.finishTime) * 1000 <= c.researchNow);
+                if (pendingCount > 0 || (taskDone && !state.settings.researchQueue)) {
+                    researchStatus = state.settings.researchFinish ? '正在领取已完成研究' : '研究已到期，等待领取';
+                    if (state.settings.researchFinish && !c.researchSettling) send('research_finish', undefined, 'research');
                     return;
                 }
+                if (taskDone) {
+                    // 到期时请求服务端推进：把已完成项移入 pending，并把队列首项提升为进行中
+                    researchStatus = '研究已到期，正在请求服务端推进队列';
+                    send('research_status', undefined, 'research');
+                    return;
+                }
+
                 if (!state.settings.researchQueue) { researchStatus = '队列已暂停'; return; }
+                // ② 服务端队列容量：占用 = 进行中(1) + 排队项 + 待确认项，满则等待领取/推进腾出空位
+                const occupied = (c.task ? 1 : 0) + (c.queue || []).length + pendingCount;
+                if (occupied >= c.queueMax) {
+                    researchStatus = '服务端研究队列已满（' + occupied + '/' + c.queueMax + '），等待空位';
+                    return;
+                }
                 const p = plan(state, c);
                 if (!recordPlan(state, p)) return;
                 const head = p.entries[0];
@@ -3322,8 +3369,8 @@
                 }
                 head.entry.submitted = { at: now(), targetLevel: head.targetLevel };
                 if (!save(state)) return;
-                researchStatus = '正在开始队首研究';
-                if (!send('research_start', { projectId: head.entry.projectId }, 'research', { key: head.entry.key })) {
+                researchStatus = '正在将队首加入服务端研究队列';
+                if (!send('research_queue_add', { projectId: head.entry.projectId }, 'research', { key: head.entry.key })) {
                     delete head.entry.submitted; save(state);
                 }
             }
@@ -3387,6 +3434,14 @@
                 const levels = Object.assign({}, c?.levels || {});
                 const active = c?.task;
                 if (active) levels[active.projectId] = (Number(levels[active.projectId]) || 0) + 1;
+                (c?.queue || []).forEach(row => {
+                    const id = Number(row?.projectId) || 0;
+                    if (id > 0) levels[id] = (Number(levels[id]) || 0) + 1;
+                });
+                (c?.pending || []).forEach(row => {
+                    const id = Number(row?.projectId) || 0;
+                    if (id > 0) levels[id] = (Number(levels[id]) || 0) + 1;
+                });
                 let planned = Number(levels[Number(projectId)]) || 0;
                 state.queue.forEach(e => { if (Number(e.projectId) === Number(projectId)) planned += 1; });
                 return planned;
@@ -4659,6 +4714,10 @@
                         connected: msg?.ws?.readyState === 1, connection: msg?.ws,
                         levels: ui?.researchInfo?.levels || g?.researchLevels || {},
                         task: ui?.researchInfo?.task || null,
+                        // 游戏原生研究队列：排队项、已完成待确认项与队列容量，决定入队空位与层级计费
+                        queue: Array.isArray(ui?.researchInfo?.queue) ? ui.researchInfo.queue : [],
+                        pending: Array.isArray(ui?.researchInfo?.pending) ? ui.researchInfo.pending : [],
+                        queueMax: Number(ui?.researchInfo?.queueMax) || 2,
                         researchReady: !!(ui?.researchInfo && Object.prototype.hasOwnProperty.call(ui.researchInfo, 'task')),
                         researchNow: Date.now() - (Number(ui?.researchOffset) || 0), researchSettling: ui?.researchSettling
                     };
@@ -4699,6 +4758,36 @@
                 const u = env.ui();
                 try { if (u && typeof u.renderResearchPage === 'function') u.renderResearchPage(); }
                 catch (e) { /* 研究页未就绪时忽略，下次 research_info 刷新会重绘 */ }
+            }
+            // 服务端研究队列占用：进行中 + 排队 + 待确认，与游戏 getResearchQueueOccupied 同口径。
+            function researchSlots() {
+                const info = env.ui()?.researchInfo;
+                const queue = Array.isArray(info?.queue) ? info.queue : [];
+                const pending = Array.isArray(info?.pending) ? info.pending : [];
+                const max = Math.max(2, Number(info?.queueMax) || 2);
+                const occupied = (info?.task ? 1 : 0) + queue.length + pending.length;
+                return { occupied, max, full: occupied >= max, busy: !!info?.task || queue.length > 0 };
+            }
+            // 原生研究按钮的隐藏：真实 DOM 可能用 CSS display 覆盖 hidden，两种都设；测试 DOM 无 style 对象。
+            function setNativeBtnHidden(el, hidden) {
+                if (el.hidden !== hidden) el.hidden = hidden;
+                if (el.style) {
+                    const display = hidden ? 'none' : '';
+                    if (el.style.display !== display) el.style.display = display;
+                }
+            }
+            // 合并按钮文案：队列满→暂存队列（写入小助手队列），未满→加入队列/开始研究（直接进入游戏队列）。
+            function researchActionLabel(view) {
+                const slots = researchSlots();
+                const u = env.ui();
+                const text = slots.full ? '暂存队列' : (slots.busy ? '加入队列' : '开始研究');
+                let duration = '';
+                try {
+                    if (view?.cost && typeof u?.formatResearchDuration === 'function') {
+                        duration = u.formatResearchDuration(view.cost.duration) || '';
+                    }
+                } catch (e) { /* 原生时长格式化不可用时仅显示动作文案 */ }
+                return duration ? text + ' (' + duration + ')' : text;
             }
             function observeQueue(type, content) {
                 const queue = env.game()?.queue;
@@ -5041,7 +5130,9 @@
                         return result;
                     };
                 }
-                ['init_character_data', 'research_info', 'research_started', 'research_finished', 'research_error', 'new_quests', 'quest_reward_claimed', 'quest_progress', 'error'].forEach(type => {
+                ['init_character_data', 'research_info', 'research_started', 'research_finished',
+                    'research_queue_added', 'research_queue_removed', 'research_queue_updated',
+                    'research_error', 'new_quests', 'quest_reward_claimed', 'quest_progress', 'error'].forEach(type => {
                     const original = msg.handlers[type];
                     if (typeof original !== 'function') return;
                     msg.handlers[type] = function (data) {
@@ -5135,16 +5226,35 @@
                         }
                         const row = original.apply(this, [facility, view]);
                         if (row && !view.locked && view.level < view.maxLevel) {
-                            const control = button('加入研究队列', 'research-start-btn nek-research-add', () => {
+                            let actions = row.querySelector('.research-project-action');
+                            if (!actions) { actions = doc.createElement('div'); actions.className = 'research-project-action'; row.appendChild(actions); }
+                            actions.classList.add('nek-research-actions');
+                            // v1.59.5 合并原生「开始研究/加入队列」与小助手「加入研究队列」为单一按钮：
+                            // 隐藏原生按钮（总开关关闭时恢复），新增一个合并按钮，按服务端队列空位分流——
+                            // 未满时调原生 confirmResearchQueue（确认后立即扣料并直接进入游戏队列）；
+                            // 已满时暂存到小助手队列，由 tickResearch 在有空位时自动补入。
+                            const native = Array.prototype.find.call(actions.querySelectorAll('.research-start-btn'),
+                                b => !b.classList.contains('nek-research-add'));
+                            if (native) { native.dataset.nekNativeResearchBtn = '1'; setNativeBtnHidden(native, true); }
+                            const control = button(researchActionLabel(view), 'research-start-btn nek-research-add', () => {
+                                // 每次点击重新读取队列状态：渲染后到点击间队列可能已变化。
+                                if (!researchSlots().full) {
+                                    // 原生队列有空位：走原生确认弹窗，确认后原生发 research_queue_add 直接入队。
+                                    const u = env.ui();
+                                    if (typeof u?.confirmResearchQueue === 'function') {
+                                        u.confirmResearchQueue(facility, view, researchSlots().busy);
+                                    } else {
+                                        ui.notifier?.show('当前游戏版本不支持直接入队，请稍后重试', 'error', 3000);
+                                    }
+                                    return;
+                                }
+                                // 原生队列已满：暂存到小助手队列，等空位自动填充。
                                 const r = core.enqueue(project.id);
                                 ui.notifier?.show(r.message, r.ok && !r.warn ? 'success' : 'error', 5000);
                                 if (r.ok) refreshResearchRows();
                                 decorate();
                             });
                             control.dataset.projectId = project.id;
-                            let actions = row.querySelector('.research-project-action');
-                            if (!actions) { actions = doc.createElement('div'); actions.className = 'research-project-action'; row.appendChild(actions); }
-                            actions.classList.add('nek-research-actions');
                             actions.appendChild(control);
                         }
                         applyAvailableMaterials(row);
@@ -5422,7 +5532,10 @@
                 const h = doc.createElement('div'); h.className = 'icon-help nek-research-help'; h.textContent = '?';
                 h.addEventListener('click', e => {
                     e.stopPropagation();
-                    const tip = '加入队列仅预留材料；轮到开研时才扣除。移出队列不会取消正在进行的研究。开关见设置页。';
+                    const tip = '研究项目旁的按钮已合并：游戏研究队列有空位时点它直接加入游戏队列（确认后立即扣料）；' +
+                        '队列已满时点它暂存到小助手队列，等空位自动补入。' +
+                        '游戏原生队列有容量上限（可在商城扩充），已在游戏队列中的项目可在游戏内移出并退还材料。' +
+                        '移出小助手队列只取消尚未加入游戏的部分，不影响已在游戏队列中的研究。开关见设置页。';
                     const u = env.ui();
                     if (u?.showHelpModal) u.showHelpModal('研究队列帮助', tip);
                     else u?.notifier?.show?.(tip, 'tip', 5000);
@@ -5435,6 +5548,8 @@
                     detachResearchScroll();
                 }
                 doc.querySelectorAll('.nek-research-add').forEach(b => { const hidden = !env.enabled(); if (b.hidden !== hidden) b.hidden = hidden; });
+                // 总开关关闭时合并按钮隐藏，恢复被隐藏的原生「开始研究/加入队列」。
+                doc.querySelectorAll('[data-nek-native-research-btn]').forEach(b => setNativeBtnHidden(b, !!env.enabled()));
                 if (!env.enabled() || !v.account) { doc.querySelectorAll('.nek-research-queue').forEach(p => p.remove()); return; }
                 // 窄屏/触屏（与游戏断点一致）才启用「嵌入列表+吸顶折叠」；PC 端空间足够，保留 v1.40.0 固定面板样式
                 const narrow = (function () { try { return env.window.matchMedia('(hover: none), (max-width: 768px)').matches; } catch (e) { return false; } })();
@@ -5544,13 +5659,13 @@
                         const cost = Object.keys(e.materials).map(id => (env.game().getItem(Number(id))?.name || '#' + id) + '×' + e.materials[id]).join('、');
                         // 显示起止等级：消耗对应「从当前计划等级升到目标等级」的那次研究，便于核对
                         label.textContent = (i + 1) + '. ' + name + ' Lv.' + e.level + ' → Lv.' + e.targetLevel +
-                            (e.entry.submitted ? '（开研确认中）' : '') + '\n' + (e.error || '预留：' + (cost || '无'));
+                            (e.entry.submitted ? '（入队确认中）' : '') + '\n' + (e.error || '预留：' + (cost || '无'));
                         const remove = button('移出', 'research-task-finish', () => { if (core.remove(e.entry.key)) refreshResearchRows(); decorate(); });
                         remove.disabled = queueLocked;
                         if (remove.disabled) remove.classList.add('disabled');
                         row.append(label, remove); entries.appendChild(row);
                     });
-                    if (!v.queue.entries.length) entries.textContent = '队列为空，请在研究项目旁点击「加入研究队列」。';
+                    if (!v.queue.entries.length) entries.textContent = '队列为空：游戏研究队列有空位时点项目旁按钮直接加入，队列已满时点它暂存到此。';
                 }
                 let insufficient = false;
                 const totals = Object.keys(v.queue.totals).map(id => {
@@ -8527,7 +8642,7 @@
         // ---------------- 自动检查更新（GitHub raw 头部 @version 对比） ----------------
         // 注意：发布新版本时需同步修改 CURRENT_VERSION（与头部 @version 保持一致）。
         // 页面上下文无 GM_info（@grant none 且经 <script> 注入），只能内置当前版本号。
-        const CURRENT_VERSION = '1.59.3';
+        const CURRENT_VERSION = '1.59.5';
         const LS_UPD_KEY = 'nek_update_check_enabled';        // 检查更新开关，默认开
         const LS_UPD_REMIND = 'nek_update_remind_last';       // 上次提醒时间戳（提醒节流）
         const UPD_REMIND_INTERVAL = 60 * 60 * 1000;           // 提醒节流：距上次提醒超过 60 分钟才再次提醒

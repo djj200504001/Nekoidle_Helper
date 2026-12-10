@@ -76,6 +76,16 @@ function createNekController(env) {
         const levels = Object.assign({}, c?.levels || {});
         const active = c?.task;
         if (active) levels[active.projectId] = (Number(levels[active.projectId]) || 0) + 1;
+        // 原生研究队列：排队项与已完成待确认项同样占用后续层级，成本按排队后的目标等级计算，
+        // 与游戏 getResearchPendingCount / buildResearchProjectView 口径一致，避免重复排队与低估成本。
+        (c?.queue || []).forEach(row => {
+            const id = Number(row?.projectId) || 0;
+            if (id > 0) levels[id] = (Number(levels[id]) || 0) + 1;
+        });
+        (c?.pending || []).forEach(row => {
+            const id = Number(row?.projectId) || 0;
+            if (id > 0) levels[id] = (Number(levels[id]) || 0) + 1;
+        });
         const totals = {};
         const entries = state.queue.map(entry => {
             const found = project(entry.projectId);
@@ -141,7 +151,7 @@ function createNekController(env) {
         const last = p.entries[p.entries.length - 1];
         const warn = lack.length ? '；材料不足：' + lack.map(id => env.itemName(Number(id)) + ' 缺 ' + (p.totals[id] - env.quantity(Number(id)))).join('、') + '（开研时将等待材料补充）' : '';
         return { ok: true, warn: lack.length > 0, message: '已加入研究队列（' + (last.found ? last.found.project.name : '#' + last.entry.projectId) +
-            ' Lv.' + last.level + '→Lv.' + last.targetLevel + '）；预留 ' + materialText(last.materials) + '（开研时才扣除）' + warn };
+            ' Lv.' + last.level + '→Lv.' + last.targetLevel + '）；预留 ' + materialText(last.materials) + '（加入游戏研究队列时才扣除）' + warn };
     }
     function remove(entryKey) {
         const c = context(), state = read();
@@ -185,20 +195,29 @@ function createNekController(env) {
         snapshotAt = now();
         try { env.send('init_character_data'); } catch (e) { /* 保持暂停直到快照到达 */ }
     }
+    // 服务端是否已接管本地队首：进行中的任务、排队项或等级已达目标（完成结算）任一成立即视为入队成功。
+    // 排队项按 projectId 匹配；同项目可能有多级排队，任一级存在即说明该项目已被服务端接管。
+    function serverHasEntry(c, projectId, targetLevel) {
+        const id = Number(projectId);
+        if (c.task && Number(c.task.projectId) === id) return true;
+        if ((c.queue || []).some(row => Number(row?.projectId) === id)) return true;
+        if ((c.pending || []).some(row => Number(row?.projectId) === id)) return true;
+        const actualLevel = Number(c.levels?.[id]) || 0;
+        return actualLevel >= targetLevel;
+    }
     function settleSubmitted(state, c, allowRetry) {
         if (!state.readable) return;
         const head = state.queue[0];
         if (!head?.submitted) return;
         const sent = head.submitted;
-        const actualLevel = Number(c.levels?.[head.projectId]) || 0;
-        if ((c.task && Number(c.task.projectId) === head.projectId && actualLevel + 1 === sent.targetLevel) || actualLevel >= sent.targetLevel) {
+        if (serverHasEntry(c, head.projectId, sent.targetLevel)) {
             state.queue.shift();
-            // 状态查询无法补发 research_started 的背包扣款，须刷新角色快照。
+            // 状态查询无法补发原生回包的背包扣款，须刷新角色快照。
             if (allowRetry) questNeedsSync = researchNeedsRefresh = true;
         } else if (allowRetry && now() - sent.at >= 15000) {
             delete head.submitted;
             researchAfter = now() + 60000;
-            researchStatus = '开研状态已核对，等待重试';
+            researchStatus = '入队状态已核对，等待重试';
         }
         save(state);
     }
@@ -209,7 +228,7 @@ function createNekController(env) {
             // 游戏切回前台或重连时也会主动拉取角色快照。
             questNeedsSync = researchNeedsRefresh = true;
             snapshotAt = now();
-        } else if (type === 'research_start' || type === 'research_finish') {
+        } else if (type === 'research_queue_add' || type === 'research_start' || type === 'research_finish') {
             pendingResearch = { type, at: now(), automatic: false, projectId: Number(data?.projectId) };
         } else if (type === 'quest_accept' || type === 'quest_reward') {
             pendingQuest = { type, at: now(), automatic: false, questType: data?.type, id: data?.id };
@@ -231,16 +250,29 @@ function createNekController(env) {
             return;
         }
         if (type === 'research_info' && content && Object.prototype.hasOwnProperty.call(content, 'task')) {
-            // 开研前发出的查询可能延迟到达，不能用它判定本次开研失败。
+            // research_status（到期推进）的回包就是 research_info，用它清除在途并继续流程；
+            // 开研/入队的回包是 research_queue_added，开研前发出的旧查询不能判定本次失败。
+            if (pendingResearch?.type === 'research_status') {
+                pendingResearch = null; synced = true;
+                return;
+            }
             if (pendingResearch && infoQuery?.pending !== pendingResearch) return;
             synced = true;
             if (!questNeedsSync) researchNeedsRefresh = false;
             settleSubmitted(read(), c, true);
             pendingResearch = null;
             infoQuery = null;
-        } else if (type === 'research_started') {
+        } else if (type === 'research_queue_added') {
+            // 加入队列成功：服务端已扣材料并写入 queue/task，确认本地队首已入队
             settleSubmitted(read(), c, false);
             pendingResearch = null; synced = !researchNeedsRefresh;
+        } else if (type === 'research_started') {
+            // 兼容旧回包（服务端若仍对某些路径回 research_started）
+            settleSubmitted(read(), c, false);
+            pendingResearch = null; synced = !researchNeedsRefresh;
+        } else if (type === 'research_queue_removed') {
+            // 队列项被移出：材料已返还，刷新快照避免本地预留下一步按旧材料判断
+            researchNeedsRefresh = true;
         } else if (type === 'research_finished') {
             pendingResearch = null; synced = !researchNeedsRefresh;
         } else if (type === 'research_error') {
@@ -297,15 +329,30 @@ function createNekController(env) {
         if (!synced || !c.researchReady) { researchStatus = '正在读取研究数据'; requestInfo(); return; }
         if (state.queue[0]?.submitted) { synced = false; requestInfo(); return; }
         if (now() < researchAfter) return;
-        if (c.task) {
-            const finish = Number(c.task.finishTime);
-            if (Number.isFinite(finish) && finish > 0 && finish * 1000 <= c.researchNow) {
-                researchStatus = state.settings.researchFinish ? '正在领取已完成研究' : '研究已到期，等待领取';
-                if (state.settings.researchFinish && !c.researchSettling) send('research_finish', undefined, 'research');
-            } else researchStatus = '等待当前研究完成';
+
+        // ① 领取：pending（已完成待确认）非空 → research_finish 一次结算全部；
+        //    当前任务到期但尚未进入 pending → 先 research_status 让服务端推进队列。
+        const pendingCount = (c.pending || []).length;
+        const taskDone = !!(c.task && Number(c.task.finishTime) > 0 && Number(c.task.finishTime) * 1000 <= c.researchNow);
+        if (pendingCount > 0 || (taskDone && !state.settings.researchQueue)) {
+            researchStatus = state.settings.researchFinish ? '正在领取已完成研究' : '研究已到期，等待领取';
+            if (state.settings.researchFinish && !c.researchSettling) send('research_finish', undefined, 'research');
             return;
         }
+        if (taskDone) {
+            // 到期时请求服务端推进：把已完成项移入 pending，并把队列首项提升为进行中
+            researchStatus = '研究已到期，正在请求服务端推进队列';
+            send('research_status', undefined, 'research');
+            return;
+        }
+
         if (!state.settings.researchQueue) { researchStatus = '队列已暂停'; return; }
+        // ② 服务端队列容量：占用 = 进行中(1) + 排队项 + 待确认项，满则等待领取/推进腾出空位
+        const occupied = (c.task ? 1 : 0) + (c.queue || []).length + pendingCount;
+        if (occupied >= c.queueMax) {
+            researchStatus = '服务端研究队列已满（' + occupied + '/' + c.queueMax + '），等待空位';
+            return;
+        }
         const p = plan(state, c);
         if (!recordPlan(state, p)) return;
         const head = p.entries[0];
@@ -318,8 +365,8 @@ function createNekController(env) {
         }
         head.entry.submitted = { at: now(), targetLevel: head.targetLevel };
         if (!save(state)) return;
-        researchStatus = '正在开始队首研究';
-        if (!send('research_start', { projectId: head.entry.projectId }, 'research', { key: head.entry.key })) {
+        researchStatus = '正在将队首加入服务端研究队列';
+        if (!send('research_queue_add', { projectId: head.entry.projectId }, 'research', { key: head.entry.key })) {
             delete head.entry.submitted; save(state);
         }
     }
@@ -383,6 +430,14 @@ function createNekController(env) {
         const levels = Object.assign({}, c?.levels || {});
         const active = c?.task;
         if (active) levels[active.projectId] = (Number(levels[active.projectId]) || 0) + 1;
+        (c?.queue || []).forEach(row => {
+            const id = Number(row?.projectId) || 0;
+            if (id > 0) levels[id] = (Number(levels[id]) || 0) + 1;
+        });
+        (c?.pending || []).forEach(row => {
+            const id = Number(row?.projectId) || 0;
+            if (id > 0) levels[id] = (Number(levels[id]) || 0) + 1;
+        });
         let planned = Number(levels[Number(projectId)]) || 0;
         state.queue.forEach(e => { if (Number(e.projectId) === Number(projectId)) planned += 1; });
         return planned;
@@ -1655,6 +1710,10 @@ function createNekEnhancements(env) {
                 connected: msg?.ws?.readyState === 1, connection: msg?.ws,
                 levels: ui?.researchInfo?.levels || g?.researchLevels || {},
                 task: ui?.researchInfo?.task || null,
+                // 游戏原生研究队列：排队项、已完成待确认项与队列容量，决定入队空位与层级计费
+                queue: Array.isArray(ui?.researchInfo?.queue) ? ui.researchInfo.queue : [],
+                pending: Array.isArray(ui?.researchInfo?.pending) ? ui.researchInfo.pending : [],
+                queueMax: Number(ui?.researchInfo?.queueMax) || 2,
                 researchReady: !!(ui?.researchInfo && Object.prototype.hasOwnProperty.call(ui.researchInfo, 'task')),
                 researchNow: Date.now() - (Number(ui?.researchOffset) || 0), researchSettling: ui?.researchSettling
             };
@@ -1695,6 +1754,36 @@ function createNekEnhancements(env) {
         const u = env.ui();
         try { if (u && typeof u.renderResearchPage === 'function') u.renderResearchPage(); }
         catch (e) { /* 研究页未就绪时忽略，下次 research_info 刷新会重绘 */ }
+    }
+    // 服务端研究队列占用：进行中 + 排队 + 待确认，与游戏 getResearchQueueOccupied 同口径。
+    function researchSlots() {
+        const info = env.ui()?.researchInfo;
+        const queue = Array.isArray(info?.queue) ? info.queue : [];
+        const pending = Array.isArray(info?.pending) ? info.pending : [];
+        const max = Math.max(2, Number(info?.queueMax) || 2);
+        const occupied = (info?.task ? 1 : 0) + queue.length + pending.length;
+        return { occupied, max, full: occupied >= max, busy: !!info?.task || queue.length > 0 };
+    }
+    // 原生研究按钮的隐藏：真实 DOM 可能用 CSS display 覆盖 hidden，两种都设；测试 DOM 无 style 对象。
+    function setNativeBtnHidden(el, hidden) {
+        if (el.hidden !== hidden) el.hidden = hidden;
+        if (el.style) {
+            const display = hidden ? 'none' : '';
+            if (el.style.display !== display) el.style.display = display;
+        }
+    }
+    // 合并按钮文案：队列满→暂存队列（写入小助手队列），未满→加入队列/开始研究（直接进入游戏队列）。
+    function researchActionLabel(view) {
+        const slots = researchSlots();
+        const u = env.ui();
+        const text = slots.full ? '暂存队列' : (slots.busy ? '加入队列' : '开始研究');
+        let duration = '';
+        try {
+            if (view?.cost && typeof u?.formatResearchDuration === 'function') {
+                duration = u.formatResearchDuration(view.cost.duration) || '';
+            }
+        } catch (e) { /* 原生时长格式化不可用时仅显示动作文案 */ }
+        return duration ? text + ' (' + duration + ')' : text;
     }
     function observeQueue(type, content) {
         const queue = env.game()?.queue;
@@ -2037,7 +2126,9 @@ function createNekEnhancements(env) {
                 return result;
             };
         }
-        ['init_character_data', 'research_info', 'research_started', 'research_finished', 'research_error', 'new_quests', 'quest_reward_claimed', 'quest_progress', 'error'].forEach(type => {
+        ['init_character_data', 'research_info', 'research_started', 'research_finished',
+            'research_queue_added', 'research_queue_removed', 'research_queue_updated',
+            'research_error', 'new_quests', 'quest_reward_claimed', 'quest_progress', 'error'].forEach(type => {
             const original = msg.handlers[type];
             if (typeof original !== 'function') return;
             msg.handlers[type] = function (data) {
@@ -2131,16 +2222,35 @@ function createNekEnhancements(env) {
                 }
                 const row = original.apply(this, [facility, view]);
                 if (row && !view.locked && view.level < view.maxLevel) {
-                    const control = button('加入研究队列', 'research-start-btn nek-research-add', () => {
+                    let actions = row.querySelector('.research-project-action');
+                    if (!actions) { actions = doc.createElement('div'); actions.className = 'research-project-action'; row.appendChild(actions); }
+                    actions.classList.add('nek-research-actions');
+                    // v1.59.5 合并原生「开始研究/加入队列」与小助手「加入研究队列」为单一按钮：
+                    // 隐藏原生按钮（总开关关闭时恢复），新增一个合并按钮，按服务端队列空位分流——
+                    // 未满时调原生 confirmResearchQueue（确认后立即扣料并直接进入游戏队列）；
+                    // 已满时暂存到小助手队列，由 tickResearch 在有空位时自动补入。
+                    const native = Array.prototype.find.call(actions.querySelectorAll('.research-start-btn'),
+                        b => !b.classList.contains('nek-research-add'));
+                    if (native) { native.dataset.nekNativeResearchBtn = '1'; setNativeBtnHidden(native, true); }
+                    const control = button(researchActionLabel(view), 'research-start-btn nek-research-add', () => {
+                        // 每次点击重新读取队列状态：渲染后到点击间队列可能已变化。
+                        if (!researchSlots().full) {
+                            // 原生队列有空位：走原生确认弹窗，确认后原生发 research_queue_add 直接入队。
+                            const u = env.ui();
+                            if (typeof u?.confirmResearchQueue === 'function') {
+                                u.confirmResearchQueue(facility, view, researchSlots().busy);
+                            } else {
+                                ui.notifier?.show('当前游戏版本不支持直接入队，请稍后重试', 'error', 3000);
+                            }
+                            return;
+                        }
+                        // 原生队列已满：暂存到小助手队列，等空位自动填充。
                         const r = core.enqueue(project.id);
                         ui.notifier?.show(r.message, r.ok && !r.warn ? 'success' : 'error', 5000);
                         if (r.ok) refreshResearchRows();
                         decorate();
                     });
                     control.dataset.projectId = project.id;
-                    let actions = row.querySelector('.research-project-action');
-                    if (!actions) { actions = doc.createElement('div'); actions.className = 'research-project-action'; row.appendChild(actions); }
-                    actions.classList.add('nek-research-actions');
                     actions.appendChild(control);
                 }
                 applyAvailableMaterials(row);
@@ -2418,7 +2528,10 @@ function createNekEnhancements(env) {
         const h = doc.createElement('div'); h.className = 'icon-help nek-research-help'; h.textContent = '?';
         h.addEventListener('click', e => {
             e.stopPropagation();
-            const tip = '加入队列仅预留材料；轮到开研时才扣除。移出队列不会取消正在进行的研究。开关见设置页。';
+            const tip = '研究项目旁的按钮已合并：游戏研究队列有空位时点它直接加入游戏队列（确认后立即扣料）；' +
+                '队列已满时点它暂存到小助手队列，等空位自动补入。' +
+                '游戏原生队列有容量上限（可在商城扩充），已在游戏队列中的项目可在游戏内移出并退还材料。' +
+                '移出小助手队列只取消尚未加入游戏的部分，不影响已在游戏队列中的研究。开关见设置页。';
             const u = env.ui();
             if (u?.showHelpModal) u.showHelpModal('研究队列帮助', tip);
             else u?.notifier?.show?.(tip, 'tip', 5000);
@@ -2431,6 +2544,8 @@ function createNekEnhancements(env) {
             detachResearchScroll();
         }
         doc.querySelectorAll('.nek-research-add').forEach(b => { const hidden = !env.enabled(); if (b.hidden !== hidden) b.hidden = hidden; });
+        // 总开关关闭时合并按钮隐藏，恢复被隐藏的原生「开始研究/加入队列」。
+        doc.querySelectorAll('[data-nek-native-research-btn]').forEach(b => setNativeBtnHidden(b, !!env.enabled()));
         if (!env.enabled() || !v.account) { doc.querySelectorAll('.nek-research-queue').forEach(p => p.remove()); return; }
         // 窄屏/触屏（与游戏断点一致）才启用「嵌入列表+吸顶折叠」；PC 端空间足够，保留 v1.40.0 固定面板样式
         const narrow = (function () { try { return env.window.matchMedia('(hover: none), (max-width: 768px)').matches; } catch (e) { return false; } })();
@@ -2540,13 +2655,13 @@ function createNekEnhancements(env) {
                 const cost = Object.keys(e.materials).map(id => (env.game().getItem(Number(id))?.name || '#' + id) + '×' + e.materials[id]).join('、');
                 // 显示起止等级：消耗对应「从当前计划等级升到目标等级」的那次研究，便于核对
                 label.textContent = (i + 1) + '. ' + name + ' Lv.' + e.level + ' → Lv.' + e.targetLevel +
-                    (e.entry.submitted ? '（开研确认中）' : '') + '\n' + (e.error || '预留：' + (cost || '无'));
+                    (e.entry.submitted ? '（入队确认中）' : '') + '\n' + (e.error || '预留：' + (cost || '无'));
                 const remove = button('移出', 'research-task-finish', () => { if (core.remove(e.entry.key)) refreshResearchRows(); decorate(); });
                 remove.disabled = queueLocked;
                 if (remove.disabled) remove.classList.add('disabled');
                 row.append(label, remove); entries.appendChild(row);
             });
-            if (!v.queue.entries.length) entries.textContent = '队列为空，请在研究项目旁点击「加入研究队列」。';
+            if (!v.queue.entries.length) entries.textContent = '队列为空：游戏研究队列有空位时点项目旁按钮直接加入，队列已满时点它暂存到此。';
         }
         let insufficient = false;
         const totals = Object.keys(v.queue.totals).map(id => {

@@ -24,7 +24,8 @@ function harness(options = {}) {
         14: { facility, project: { id: 14, name: '未开放' }, maxLevel: 10, locked: true }
     };
     const c = { uid: 7, character: { level: 1, quest: 0, quest_max: 0 }, quests: { main: [], work: [] },
-        connection: {}, connected: true, levels: {}, task: null, researchReady: true, researchNow: clock };
+        connection: {}, connected: true, levels: {}, task: null, queue: [], pending: [], queueMax: 2,
+        researchReady: true, researchNow: clock };
     const env = {
         instance: options.instance || 'tab-a', storage, now: () => clock, context: () => c,
         quantity: id => quantities[id] || 0, itemName: id => '#' + id, enabled: () => enabled,
@@ -37,8 +38,11 @@ function harness(options = {}) {
     function advance(ms) { clock += ms; c.researchNow += ms; }
     function response(type, content) {
         // 原生消息处理器先更新角色/背包，增强处理器随后接收响应。
-        if (/^research_(info|started|finished)$/.test(type)) {
+        if (/^research_(info|started|finished|queue_added)$/.test(type)) {
             if ('task' in content) c.task = content.task;
+            if (Array.isArray(content.queue)) c.queue = content.queue;
+            if (Array.isArray(content.pending)) c.pending = content.pending;
+            if (content.queueMax) c.queueMax = content.queueMax;
             if (content.levels) c.levels = { ...content.levels };
             for (const item of content.settled || []) c.levels[item.projectId] = item.level;
             for (const item of content.remove || []) quantities[item.item] -= item.quantity;
@@ -139,72 +143,79 @@ test('出错条目同样推进计划等级，后续条目不重复计费', () =>
     assert.ok(!view.queue.entries[1].error);
     assert.deepEqual(view.queue.entries[1].materials, { 9610: 1072, 1101: 170 });
 });
-test('FIFO 开始请求只发一次，确认后移出，扣材料由原生响应负责', () => {
+test('FIFO 入队请求只发一次，确认后移出，扣材料由原生响应负责', () => {
     const h = harness(); h.onlyResearch(); h.core.enqueue(11); h.core.enqueue(12); h.sync();
     h.core.tick(); h.core.tick();
-    assert.deepEqual(h.sent.map(r => r.type), ['research_start']);
+    assert.deepEqual(h.sent.map(r => r.type), ['research_queue_add']);
     assert.equal(h.sent[0].data.projectId, 11); assert.equal(h.core.view().queue.entries.length, 2);
     assert.equal(h.quantities[9610], 1000000);
     assert.equal(h.core.remove(h.core.view().queue.entries[0].entry.key), false);
     assert.equal(h.core.enqueue(12).ok, false);
-    h.response('research_started', { task: { projectId: 11, finishTime: 9999999999 }, remove: [{ item: 9610, quantity: 500 }] });
+    h.response('research_queue_added', { task: null, queue: [{ id: 1, projectId: 11, level: 0 }], remove: [{ item: 9610, quantity: 500 }] });
     assert.equal(h.core.view().queue.entries.length, 1); assert.equal(h.quantities[9610], 999500);
-    h.core.tick(); assert.equal(h.sent.length, 1);
+    // 服务端队列还有空位（1/2），继续补入下一条（原生队列化后的预期行为）
+    h.core.tick(); assert.equal(h.sent.length, 2); assert.equal(h.sent.at(-1).data.projectId, 12);
 });
-test('到期先结算，确认完成后才启动队首', () => {
+test('任务进行中先补满服务端队列，到期请求推进，pending 出现后结算', () => {
     const h = harness(); h.onlyResearch(); h.c.task = { projectId: 11, finishTime: h.c.researchNow / 1000 + 2 };
-    h.core.enqueue(12); h.sync(); h.core.tick(); assert.equal(h.sent.length, 0);
-    h.advance(2000); h.core.tick(); h.core.tick(); assert.deepEqual(h.sent.map(r => r.type), ['research_finish']);
-    h.response('research_finished', { task: null, settled: [{ projectId: 11, level: 1 }] });
-    h.core.tick(); assert.deepEqual(h.sent.map(r => r.type), ['research_finish', 'research_start']);
+    h.core.enqueue(12); h.sync(); h.core.tick();
+    // 队列有空位（task 占 1/2）：先补入队首
+    assert.deepEqual(h.sent.map(r => r.type), ['research_queue_add']);
+    // 模拟入队成功后服务端队列占满，暂停补入
+    h.response('research_queue_added', { task: h.c.task, queue: [{ id: 1, projectId: 12, level: 1 }] });
+    h.sent.length = 0; h.core.tick(); assert.equal(h.sent.length, 0);
+    h.advance(2000); h.core.tick(); h.core.tick(); assert.deepEqual(h.sent.map(r => r.type), ['research_status']);
+    // 服务端推进：旧任务进 pending
+    h.response('research_info', { task: null, queue: [{ id: 1, projectId: 12, level: 1 }], pending: [{ projectId: 11, level: 0 }] });
+    h.core.tick(); assert.deepEqual(h.sent.map(r => r.type), ['research_status', 'research_finish']);
 });
 test('研究到期依据服务端相对时间', () => {
     const h = harness(); h.onlyResearch(); h.c.task = { projectId: 11, finishTime: h.c.researchNow / 1000 };
     h.c.researchNow -= 60000; h.sync(); h.core.tick(); assert.equal(h.sent.length, 0);
-    h.advance(60000); h.core.tick(); assert.equal(h.sent[0].type, 'research_finish');
+    h.advance(60000); h.core.tick(); assert.equal(h.sent[0].type, 'research_status');
 });
 test('执行时材料不足保持队首，补充后恢复', () => {
     const h = harness(); h.onlyResearch(); h.core.enqueue(11); h.core.enqueue(12); h.quantities[1101] = 99; h.sync();
     h.core.tick(); assert.equal(h.sent.length, 0); assert.match(h.core.view().researchStatus, /材料不足/);
     h.quantities[1101] = 100; h.core.tick(); assert.equal(h.sent[0].data.projectId, 11);
 });
-test('开研发出前的旧查询响应不会释放在途队首', () => {
+test('入队发出前的旧查询响应不会释放在途队首', () => {
     const h = harness(); h.onlyResearch(); h.core.enqueue(11); h.sync(); h.core.tick();
     h.response('research_info', { task: null, levels: {} }); h.core.tick();
     assert.equal(h.core.view().queue.entries[0].entry.submitted.targetLevel, 1);
-    assert.deepEqual(h.sent.map(r => r.type), ['research_start']);
+    assert.deepEqual(h.sent.map(r => r.type), ['research_queue_add']);
 });
-test('开研响应超时先查状态，确认已开始后不重复执行', () => {
+test('入队响应超时先查状态，确认已入队后不重复执行', () => {
     const h = harness(); h.onlyResearch(); h.core.enqueue(11); h.sync(); h.core.tick();
     h.advance(16000); h.core.tick(); assert.equal(h.sent.at(-1).type, 'research_info');
-    h.response('research_info', { task: { projectId: 11, finishTime: 9999999999 }, levels: {} });
+    h.response('research_info', { task: null, queue: [{ id: 1, projectId: 11, level: 0 }], levels: {} });
     h.core.tick(); assert.equal(h.core.view().queue.entries.length, 0);
-    assert.equal(h.sent.filter(r => r.type === 'research_start').length, 1);
+    assert.equal(h.sent.filter(r => r.type === 'research_queue_add').length, 1);
 });
-test('刷新后核对 persisted submitted，不能把同项目较低级研究误认为已开研', () => {
+test('刷新后核对 persisted submitted，不能把同项目较低级研究误认为已入队', () => {
     const h = harness(); h.onlyResearch(); h.c.levels[11] = 1; h.core.enqueue(11); h.sync(); h.core.tick();
     h.core.release();
     const second = harness({ storage: h.storage, instance: 'tab-b' }); second.onlyResearch();
-    second.c.task = { projectId: 11, finishTime: 9999999999 }; second.sync();
+    second.sync();  // 服务端尚无该项目：不能确认 persisted submitted
     assert.equal(second.core.view().queue.entries.length, 1);
     assert.ok(second.core.view().queue.entries[0].entry.submitted);
     second.advance(16000); second.core.tick();
-    second.response('research_info', { task: null, levels: { 11: 2 } });
+    second.response('research_info', { task: null, queue: [], levels: { 11: 2 } });
     assert.equal(second.core.view().queue.entries.length, 0);
 });
 test('核对失败保留队首，等待退避后再试', () => {
     const h = harness(); h.onlyResearch(); h.core.enqueue(11); h.sync(); h.core.tick();
-    h.advance(16000); h.core.tick(); h.response('research_info', { task: null }); h.core.tick();
+    h.advance(16000); h.core.tick(); h.response('research_info', { task: null, queue: [] }); h.core.tick();
     assert.equal(h.core.view().queue.entries.length, 1);
-    assert.equal(h.sent.filter(r => r.type === 'research_start').length, 1);
-    h.advance(60000); h.core.tick(); assert.equal(h.sent.filter(r => r.type === 'research_start').length, 2);
+    assert.equal(h.sent.filter(r => r.type === 'research_queue_add').length, 1);
+    h.advance(60000); h.core.tick(); assert.equal(h.sent.filter(r => r.type === 'research_queue_add').length, 2);
 });
 test('服务器研究错误核对后遵守退避', () => {
     const h = harness(); h.onlyResearch(); h.core.enqueue(11); h.sync(); h.core.tick();
     h.response('research_error', { error: 'research_report_lack' });
-    h.advance(16000); h.response('research_info', { task: null }); h.core.tick();
-    assert.equal(h.sent.filter(r => r.type === 'research_start').length, 1);
-    h.advance(60000); h.core.tick(); assert.equal(h.sent.filter(r => r.type === 'research_start').length, 2);
+    h.advance(16000); h.response('research_info', { task: null, queue: [] }); h.core.tick();
+    assert.equal(h.sent.filter(r => r.type === 'research_queue_add').length, 1);
+    h.advance(60000); h.core.tick(); assert.equal(h.sent.filter(r => r.type === 'research_queue_add').length, 2);
 });
 test('发送失败撤销 submitted，但保留队列并退避', () => {
     const h = harness(); h.onlyResearch(); h.core.enqueue(11); h.sync(); h.success(false); h.core.tick(); h.core.tick();
@@ -217,11 +228,13 @@ test('断线、总开关及单项开关停用时不发自动操作', () => {
     h.enable(true); h.core.setting('researchQueue', false); h.core.setting('researchFinish', false); h.core.tick();
     assert.equal(h.sent.length, 0); assert.equal(h.core.view().queue.entries.length, 1);
 });
-test('人工研究请求在回应前阻止自动开研', () => {
+test('人工研究请求在回应前阻止自动入队', () => {
     const h = harness(); h.onlyResearch(); h.core.enqueue(11); h.sync();
-    h.core.observeSend('research_start', { projectId: 12 }, true); h.core.tick(); assert.equal(h.sent.length, 0);
-    h.response('research_started', { task: { projectId: 12, finishTime: 9999999999 } }); h.core.tick();
-    assert.equal(h.core.view().queue.entries.length, 1); assert.equal(h.sent.length, 0);
+    h.core.observeSend('research_queue_add', { projectId: 12 }, true); h.core.tick(); assert.equal(h.sent.length, 0);
+    // 人工入队回应后：项目 12 在服务端占用一格，本地队首 11 与它不同，仍会在剩余空位补入
+    h.response('research_queue_added', { task: null, queue: [{ id: 1, projectId: 12, level: 0 }] }); h.core.tick();
+    assert.equal(h.core.view().queue.entries.length, 1);
+    assert.deepEqual(h.sent.map(r => r.type), ['research_queue_add']); assert.equal(h.sent[0].data.projectId, 11);
 });
 test('账户隔离且切回恢复队列', () => {
     const h = harness(); h.core.enqueue(11); h.c.uid = 8;
@@ -231,19 +244,20 @@ test('账户隔离且切回恢复队列', () => {
 test('多标签页只有租约持有者自动执行，接管者先查研究和任务快照', () => {
     const a = harness(), b = harness({ storage: a.storage, instance: 'tab-b' });
     a.core.enqueue(11); a.sync(); b.core.tick(); assert.equal(b.sent.length, 0);
-    a.core.tick(); assert.equal(a.sent.at(-1).type, 'research_start');
+    a.core.tick(); assert.equal(a.sent.at(-1).type, 'research_queue_add');
     a.core.release(); b.core.tick();
     assert.deepEqual(b.sent.map(r => r.type), ['init_character_data']);
-    assert.equal(b.sent.some(r => r.type === 'research_start'), false);
+    assert.equal(b.sent.some(r => r.type === 'research_queue_add'), false);
 });
-test('超时查到开研后，刷新扣款快照之前不继续自动操作', () => {
+test('超时查到已入队后，刷新扣款快照之前不继续自动操作', () => {
     const h = harness(); h.onlyResearch(); h.core.enqueue(11); h.core.enqueue(12); h.sync(); h.core.tick();
-    h.advance(16000); h.core.tick(); h.response('research_info', { task: null, levels: { 11: 1 } });
+    h.advance(16000); h.core.tick();
+    h.response('research_info', { task: null, queue: [{ id: 1, projectId: 11, level: 0 }], levels: { 11: 1 } });
     h.core.tick(); assert.equal(h.sent.at(-1).type, 'init_character_data');
-    assert.equal(h.sent.filter(r => r.type === 'research_start').length, 1);
+    assert.equal(h.sent.filter(r => r.type === 'research_queue_add').length, 1);
     h.quantities[9610] = 0; h.response('init_character_data', {}); h.core.tick();
-    h.response('research_info', { task: null, levels: { 11: 1 } }); h.core.tick();
-    assert.equal(h.sent.filter(r => r.type === 'research_start').length, 1);
+    h.response('research_info', { task: null, queue: [{ id: 1, projectId: 11, level: 0 }], levels: { 11: 1 } }); h.core.tick();
+    assert.equal(h.sent.filter(r => r.type === 'research_queue_add').length, 1);
     assert.match(h.core.view().researchStatus, /材料不足/);
 });
 test('本地存储读写失败均不发送开研', () => {

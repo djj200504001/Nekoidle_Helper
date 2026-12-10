@@ -14,9 +14,9 @@ test('安装文件与模块源码一致，入口、版本号和单次初始化�
     assert.equal((script.match(/\/\/ NEK_ENHANCEMENTS_END/g) || []).length, 1);
     assert.equal((script.match(/nekEnhancements\.init\(\);/g) || []).length, 1);
     assert.equal((script.match(/function \(\) \{ nekEnhancements\.decorate\(\); \}/g) || []).length, 1);
-    assert.match(script, /@version\s+1\.59\.3\n/);
-    assert.match(script, /@description\s+v1\.59\.3：/);
-    assert.match(script, /const CURRENT_VERSION = '1\.59\.3';/);
+    assert.match(script, /@version\s+1\.59\.5\n/);
+    assert.match(script, /@description\s+v1\.59\.5：/);
+    assert.match(script, /const CURRENT_VERSION = '1\.59\.5';/);
     // 物品菜单「库存核算」入口与选择物品浮层共用原料提示（防止再次漏接）
     assert.match(script, /if \(addedNow\) showInventoryAddedInfo\(uid, id, addedNow\.qty, addedNow\.price, addedNow\.sourceKind\)/);
     assert.match(script, /function cloudChoice\(title, message, confirmText, cancelText\)/);
@@ -834,4 +834,28 @@ test('v1.59.3：自动收菜按农田批量发送 + 串行限流队列 + 命中�
     // 冷却恢复
     assert.match(script, /const HARVEST_GAP_RECOVER_MS = 5 \* 60 \* 1000;/);
     assert.match(script, /function recoverHarvestGap\(\)/);
+});
+
+test('v1.59.5：研究按钮合并为单一按钮——未满走原生确认弹窗，满则暂存小助手队列', () => {
+    const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8').replace(/\r\n/g, '\n');
+    const source = fs.readFileSync(path.join(root, 'src/enhancements.js'), 'utf8').replace(/\r\n/g, '\n');
+    // 队列占用读取与按钮文案分流
+    assert.match(source, /function researchSlots\(\)/);
+    assert.match(source, /const occupied = \(info\?\.task \? 1 : 0\) \+ queue\.length \+ pending\.length;/);
+    assert.match(source, /function researchActionLabel\(view\)/);
+    assert.match(source, /slots\.full \? '暂存队列' : \(slots\.busy \? '加入队列' : '开始研究'\)/);
+    // 原生按钮隐藏 + 单一合并按钮
+    assert.match(source, /function setNativeBtnHidden\(el, hidden\)/);
+    assert.match(source, /native\.dataset\.nekNativeResearchBtn = '1'; setNativeBtnHidden\(native, true\)/);
+    assert.match(source, /button\(researchActionLabel\(view\), 'research-start-btn nek-research-add'/);
+    // 未满 → 原生确认弹窗；已满 → core.enqueue 暂存
+    assert.match(source, /if \(!researchSlots\(\)\.full\) \{[\s\S]*?u\.confirmResearchQueue\(facility, view, researchSlots\(\)\.busy\)/);
+    assert.match(source, /const r = core\.enqueue\(project\.id\);/);
+    // 总开关关闭恢复原生按钮
+    assert.match(source, /doc\.querySelectorAll\('\[data-nek-native-research-btn\]'\)\.forEach\(b => setNativeBtnHidden\(b, !!env\.enabled\(\)\)\)/);
+    // 新回包类型接入小助手消息处理（v1.59.4 遗漏，v1.59.5 补齐）
+    assert.match(source, /'research_queue_added', 'research_queue_removed', 'research_queue_updated'/);
+    // 构建产物同步
+    assert.match(script, /function researchSlots\(\)/);
+    assert.match(script, /u\.confirmResearchQueue\(facility, view, researchSlots\(\)\.busy\)/);
 });
