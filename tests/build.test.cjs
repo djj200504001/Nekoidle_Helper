@@ -14,9 +14,9 @@ test('安装文件与模块源码一致，入口、版本号和单次初始化�
     assert.equal((script.match(/\/\/ NEK_ENHANCEMENTS_END/g) || []).length, 1);
     assert.equal((script.match(/nekEnhancements\.init\(\);/g) || []).length, 1);
     assert.equal((script.match(/function \(\) \{ nekEnhancements\.decorate\(\); \}/g) || []).length, 1);
-    assert.match(script, /@version\s+1\.59\.1\n/);
-    assert.match(script, /@description\s+v1\.59\.1：/);
-    assert.match(script, /const CURRENT_VERSION = '1\.59\.1';/);
+    assert.match(script, /@version\s+1\.59\.3\n/);
+    assert.match(script, /@description\s+v1\.59\.3：/);
+    assert.match(script, /const CURRENT_VERSION = '1\.59\.3';/);
     // 物品菜单「库存核算」入口与选择物品浮层共用原料提示（防止再次漏接）
     assert.match(script, /if \(addedNow\) showInventoryAddedInfo\(uid, id, addedNow\.qty, addedNow\.price, addedNow\.sourceKind\)/);
     assert.match(script, /function cloudChoice\(title, message, confirmText, cancelText\)/);
@@ -801,4 +801,37 @@ test('v1.58.5：手动价只锁定生产成品，生产消耗批次仍随上游�
     assert.match(script, /手动录入的消耗价也参与重算：上游价变化时同步覆盖，再重算成品。/);
     assert.match(script, /target\.manualPrice = target\.reason === '生产成品' && price != null;/);
     assert.match(script, /当前为手动录入的综合单价，不再随材料价重算/);
+});
+
+test('v1.59.3：自动收菜按农田批量发送 + 串行限流队列 + 命中限速退避', () => {
+    const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8').replace(/\r\n/g, '\n');
+    // 串行队列与间隔常量
+    assert.match(script, /const HARVEST_SEND_GAP_MS = 450;/);
+    assert.match(script, /const HARVEST_MAX_GAP_MS = 3000;/);
+    assert.match(script, /const HARVEST_BACKOFF_MS = 15000;/);
+    assert.match(script, /const harvestQueue = \[\];/);
+    assert.match(script, /function pumpHarvestQueue\(\)/);
+    // tick 按农田聚合地块入队，不在循环内直接 MSG.send
+    assert.match(script, /if \(plotIdxs\.length\) harvestQueue\.push\(\{ farmId: farm\.id, plotIdxs: plotIdxs \}\);/);
+    assert.match(script, /if \(harvestQueue\.length\) pumpHarvestQueue\(\);/);
+    const tick = script.match(/function tickPlanting\(\)[\s\S]*?\n        \}/);
+    assert.ok(tick, 'tickPlanting 存在');
+    assert.doesNotMatch(tick[0], /MSG\.send\('plant_harvest'/);
+    // 批量协议：只传 farm_id，不传 plot_index
+    assert.match(script, /MSG\.send\('plant_harvest', \{ farm_id: farm\.id \}\);/);
+    assert.doesNotMatch(script, /MSG\.send\('plant_harvest', \{ farm_id: farm\.id, plot_index: task\.plotIdx \}\);/);
+    // 批量覆盖整个农田：对列入的地块全部记录在途 + 补种观察
+    assert.match(script, /pendingFresh\(pendingHarvest, task\.farmId, i\)/);
+    assert.match(script, /markPending\(pendingHarvest, task\.farmId, i\);/);
+    assert.match(script, /if \(ok === false\) \{   \/\/ 连接未就绪：撤销在途标记/);
+    // 限速识别 + 退避触发
+    assert.match(script, /const isRateLimit = function \(c\)/);
+    assert.match(script, /\/request_too_frequent\|too_frequent\|请求过于频繁\/i\.test\(text\)/);
+    assert.match(script, /try \{ onHarvestRateLimited\(\); \} catch \(e2\)/);
+    assert.match(script, /function onHarvestRateLimited\(\)/);
+    assert.match(script, /harvestBackoffUntil = now \+ HARVEST_BACKOFF_MS;/);
+    assert.match(script, /harvestGapMs = Math\.min\(harvestGapMs \* 2, HARVEST_MAX_GAP_MS\);/);
+    // 冷却恢复
+    assert.match(script, /const HARVEST_GAP_RECOVER_MS = 5 \* 60 \* 1000;/);
+    assert.match(script, /function recoverHarvestGap\(\)/);
 });

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         银河猫娘放置小助手
 // @namespace    https://nekoidle.com/
-// @version      1.59.1
-// @description  v1.59.1：适配游戏 v1205 更新——服务端 error 对象回包摊平成可读文案，消除红字 error:[object Object]；自动收菜补齐新版种植状态字段并兼容数组/对象地块，成熟判断按 mature_at/growth_progress 双口径；收获成果数量只累加有限数值。v1.59.0——采集/生产/烹饪/炼金共用经验效率、目标等级计算与快捷按钮组件，删除重复实现；满级隐藏计算模块与升级次数按钮，保留背包可执行次数按钮。v1.58.9——修复从物品菜单「库存核算」加入账本时未弹出原料提示浮窗——该入口与「选择物品」浮层统一提示直接生产原料并支持一键加入。v1.58.8——库存核算物品名复用游戏原生悬浮说明与点击菜单，三角独立热区扩大；单价浮窗中间按钮改「清空」——仅清单价数据、保留批次与预警；加入核算后浮窗提示直接生产原料并支持一键加入；云同步二选一改用游戏内浮窗替代系统弹窗。v1.58.7——生产回包 remove 按背包堆叠 ID 反查真实用料——替换食材/多倍行动不再误用配方原物品或把堆叠 ID 当物品 ID；记账时机与差额口径不变。v1.58.6——移植远端逐层补货计划——库存核算页新增「查看补货计划」，按双阈值汇总预警物品，递归展开配方并合并建议采购/计划生产/需自行获取数量。v1.58.5——修正手动价语义——仅生产成品手动录入的综合单价锁定，生产消耗批次的手动价参与上游价重算。v1.58.4——成品综合单价悬浮显示完整价格计算公式；预警浮窗拆为数值与当日峰值百分比双条件，均为 0 关闭。v1.58.3——生产成品改为一个队列一条批次，材料跨种类/跨批次成本合计后除以总产出得综合单价；旧拆分批次自动合并；缺报价与补录重算按队列生效。v1.58.2——库存核算新增清空数据按钮、移除物品无需二次确认；缺报价与补录重算支持历史批次（按同队列消耗反推来源）。v1.58.1——库存核算不再自动纳入新进仓库物品；生产成品按 FIFO 来源批次拆分单价，缺价显示「XX物品缺报价」并在补录后自动重算，手动录入价优先。v1.58.0——修复生产账本补记反复触发云同步（低优先级合并 + 相同内容不重复上传）；库存核算标签前置并修复物品详情跳转；展开斑马纹悬浮查看批次细节；物品列收窄一半、预警列后加删除按钮；队列按钮行新增库存提醒按钮。v1.57.0——新增库存核算页（成本核算页第二标签）——按「初始库存（仓库无货填0）+ 借贷流水」记账，批次明细逐列对齐、初始库存置顶、借/贷方向标注、预警列显示实时比例，市场分类筛选+搜索选物品，市场交易与历史记录标记式校验，流水保留最近200条并纳入云同步；物品菜单「库存成本」改为「库存核算」跳转。v1.56.0——修复部分成交收购单的库存成本——结算项自带 side/price，改为直接按结算项的求购单价核算（side=2 入库、item=1 金币找零排除），分批成交分别点领取各自按该批成交价入库加权，不再依赖订单列表。v1.55.0——挂单收购物品后库存成本不更新修复：挂单成交先进结算池、领取才入库，领取时按结算 order_id 从订单取真实成交价，入库回包按该价加权（本地有库存但未录成本时直接采用成交价）；移除挂单回包误清空暂存单价与 120 秒过期限制。v1.54.0——成本核算材料树复用游戏原生交互——悬浮材料名显示物品文字说明、点击弹出原生物品菜单（含查看辞典/兑换/库存成本）；成本核算清单与库存成本数据的写入纳入云同步标记（增改条目、录入/清空库存成本、市场买入加权后立即触发上传），不再依赖其他操作顺带上传。v1.53.0——成本核算卡片展开标题左侧加三角指示（展开后旋转）；市场详情只对生产/烹饪成品显示「精算」按钮；成本核算（侧栏入口+精算）改为独立设置开关并纳入云同步；烹饪/生产/采集列表优化、点金辅助、农业辅助五项合并为设置页「生产采集界面优化」一个开关。v1.52.0——库存成本输入限两位小数；小计括号差额为 +0 时不显示；成本核算清单与库存成本纳入云同步（整份覆盖、归一化比对）；云同步改为连续 3 条修改或停止修改 5 秒后上传，云端旧脚本无法本地覆盖的字段暂存并在上传时原样带回。v1.51.0——成本核算卡片改为「直接买入材料」「从基础原料制作」两个可展开块——前者仅列一层直接材料、含库存成本列与按出售/收购小计的括号差额（正数绿字、负数红字），后者列完整逐层树、无库存成本列与括号；展开状态跨重绘保留。v1.50.0——修复小计括号差额：中间产物自身录有库存成本时按它核算，不再误展开子节点显示 +0；成本核算页改为复用主脚本行情 API（含 v1.44.4 单物品强刷修复），缺报价材料恢复行情后自动重绘，不再另拉全量快照自造取数。v1.49.0——修复替换食材按钮尺寸（不再覆盖原生 .btn 字号/内边距）；「仓库成本」改名「库存成本」，录入浮窗改确定/清空/取消三按钮；悬停物品行情新增库存成本行；成本表用量并入材料列（x数字）、第二列改库存成本，最终小计括号显示市场小计−库存合计差额。v1.48.0——物品菜单新增彩色像素图标「仓库成本」（背包无该物品时隐藏，录入浮窗默认填左一价，确定保存、点外部关闭），市场买入后按库存与成交价加权更新本地成本；替换食材按钮与删除按钮等高；面包等战斗掉落物改标「战斗掉落」。v1.47.1——修复成本核算侧栏图标显示样式差异、精算按钮样式，选择浮层筛选点击消失与图标重叠（全部档不显示第二层），采集/掉落类食材误标「配方不可用」，替换食材改用游戏原生选择界面。v1.47.0——成本核算界面改炼金式两层筛选图标网格（全部/生产/烹饪各四分支）；侧栏入口换趋势图表图标；市场详情收藏旁新增「精算」按钮一键加入/剔除清单；成本核算支持烹饪配方与「食材重构」替代食材（研究 126 解锁后显示替换按钮）。v1.46.2——修复全量市场快照漏物品（如无卖单的松露意面）时误判「暂无市场行情」——缺底数先走单物品强刷确认，失败延时重试，快照到达后恢复同物品其他等级。v1.46.1——统一成本核算入口的侧栏文字样式，并换用表格图标。v1.46.0——成本核算支持自选清单与宽屏双列。v1.45.2——收紧成本表，材料用量与双侧报价分列对齐。v1.45.1——修复成本核算页展开长配方后无法滚动的问题。v1.45.0——新增奇点科技生产成本核算，可逐层展开至采集和梳毛原料。v1.44.3——修复云同步开关与预约恢复、研究账号切换、定时钓鱼队列恢复及构建校验。v1.44.2——修复研究队列云同步「已完成研究复活」竞态——云端旧队列覆盖本地时，按游戏实时等级过滤掉目标已达成的条目（与 plan()/settleSubmitted 同口径，含正在研究任务 +1），比对时同口径过滤避免每次刷新误报覆盖。v1.44.1——toolbar「手动云同步」按钮改为与签到按钮同款青色发光样式（文字由「同步」改「手动云同步」）。v1.44.0——云同步新增市场「我的收藏」同步（localStorage.favorite 的 itemId 数组，归一化去重排序后入 payload；挂钩 Utils.setData 自动上传；云端覆盖前弹窗对比两端收藏数量由用户决定整份覆盖）+ toolbar 签到按钮旁新增「同步」按钮（仅上传本地到云端，不拉取）。v1.43.7——修复刷新时误报「云端已覆盖本地」——开关按脚本真实语义归一化比对（null 或 1 都=开、0=关），null 与 1 不再判为不同；研究按钮缺料红框内发光改呼吸动画。v1.43.6——研究队列按钮缺料提示——队首材料确实不足（复用研究队列已有的 researchStatus 判定）时，快捷按钮红边框 + 红色内发光、字保持黑色，title 补注「队首材料不足，等待补充」。v1.43.5——pull 绑定到游戏主界面顶栏 toolbar-container——进入游戏（含刷新、回退登录页后重新进入）时各发一次 GET，同一节点只拉一次、回退清空以允许再拉；服务端 GET/GET 与 PUT/PUT 各自 2 秒限流、两者互不干扰。v1.43.4——修复刷新不发 pull：从 document-idle 延后到主界面就绪后再拉。v1.43.3——云同步 uid 安全加固——覆盖/上传前实时校验当前游戏玩家 uid（pull 请求前后双闸、push 上传前后双闸、flush 检测账号切换丢弃旧状态），防止 A 回退登录页后 B 登录被 A 的云端配置串号覆盖。v1.43.2——云同步与脚本加载并行——4 个 init 立即执行不等网络，服务端不可达/挂起都不影响加载（单次请求 3 秒超时）；启动只 pull 不 push，拉取后与本地比对，一致不覆盖不通知，仅云端覆盖本地 / push 成功 / push 失败三类用通知栏反馈；回退登录页不 push、不 pull；未登录不同步、不等待 uid；设置页云同步开关，本地设置/研究队列/钓鱼预约变化时 2 秒节流自动上传；首次开启云端有数据则二选一，无数据静默启用；钓鱼预约新增 day 日期字段跨日不同步；队列条目去 submitted、本地租约不进 payload；明文 JSON + XOR/Base64 混淆传输。自动收菜按钮 60 秒往返进度 CSS keyframes 动画；研究队列（预留材料与自动结算）、自动接受任务/领奖、市场行情、采集/生产/烹饪详情优化、防呆设置、点金辅助、农业辅助（自动收菜+好友农场预览）、检查更新、定时钓鱼、炼金经验效率与越级计算等，详见脚本正文。
+// @version      1.59.3
+// @description  v1.59.3：自动收菜改为复用游戏原生「全部收获」批量协议——每个农田只发一条 plant_harvest（不传 plot_index），服务端一次收完该农田所有成熟地块并自动跳过锁定地块，从根源上避免逐地块请求触发 request_too_frequent 限速；多个农田仍串行间隔发送并保留限速退避。v1.59.2——自动收菜改串行队列间隔发送（450ms 起），命中限速后退避 15 秒并自适应加大间隔，5 分钟无触发自动恢复。v1.59.1——适配游戏 v1205 更新，服务端 error 对象回包摊平成可读文案；自动收菜补齐新版种植状态字段并兼容数组/对象地块，成熟判断按 mature_at/growth_progress 双口径；收获成果数量只累加有限数值。v1.59.0——采集/生产/烹饪/炼金共用经验效率、目标等级计算与快捷按钮组件，删除重复实现；满级隐藏计算模块与升级次数按钮，保留背包可执行次数按钮。v1.58.9——修复从物品菜单「库存核算」加入账本时未弹出原料提示浮窗——该入口与「选择物品」浮层统一提示直接生产原料并支持一键加入。v1.58.8——库存核算物品名复用游戏原生悬浮说明与点击菜单，三角独立热区扩大；单价浮窗中间按钮改「清空」——仅清单价数据、保留批次与预警；加入核算后浮窗提示直接生产原料并支持一键加入；云同步二选一改用游戏内浮窗替代系统弹窗。v1.58.7——生产回包 remove 按背包堆叠 ID 反查真实用料——替换食材/多倍行动不再误用配方原物品或把堆叠 ID 当物品 ID；记账时机与差额口径不变。v1.58.6——移植远端逐层补货计划——库存核算页新增「查看补货计划」，按双阈值汇总预警物品，递归展开配方并合并建议采购/计划生产/需自行获取数量。v1.58.5——修正手动价语义——仅生产成品手动录入的综合单价锁定，生产消耗批次的手动价参与上游价重算。v1.58.4——成品综合单价悬浮显示完整价格计算公式；预警浮窗拆为数值与当日峰值百分比双条件，均为 0 关闭。v1.58.3——生产成品改为一个队列一条批次，材料跨种类/跨批次成本合计后除以总产出得综合单价；旧拆分批次自动合并；缺报价与补录重算按队列生效。v1.58.2——库存核算新增清空数据按钮、移除物品无需二次确认；缺报价与补录重算支持历史批次（按同队列消耗反推来源）。v1.58.1——库存核算不再自动纳入新进仓库物品；生产成品按 FIFO 来源批次拆分单价，缺价显示「XX物品缺报价」并在补录后自动重算，手动录入价优先。v1.58.0——修复生产账本补记反复触发云同步（低优先级合并 + 相同内容不重复上传）；库存核算标签前置并修复物品详情跳转；展开斑马纹悬浮查看批次细节；物品列收窄一半、预警列后加删除按钮；队列按钮行新增库存提醒按钮。v1.57.0——新增库存核算页（成本核算页第二标签）——按「初始库存（仓库无货填0）+ 借贷流水」记账，批次明细逐列对齐、初始库存置顶、借/贷方向标注、预警列显示实时比例，市场分类筛选+搜索选物品，市场交易与历史记录标记式校验，流水保留最近200条并纳入云同步；物品菜单「库存成本」改为「库存核算」跳转。v1.56.0——修复部分成交收购单的库存成本——结算项自带 side/price，改为直接按结算项的求购单价核算（side=2 入库、item=1 金币找零排除），分批成交分别点领取各自按该批成交价入库加权，不再依赖订单列表。v1.55.0——挂单收购物品后库存成本不更新修复：挂单成交先进结算池、领取才入库，领取时按结算 order_id 从订单取真实成交价，入库回包按该价加权（本地有库存但未录成本时直接采用成交价）；移除挂单回包误清空暂存单价与 120 秒过期限制。v1.54.0——成本核算材料树复用游戏原生交互——悬浮材料名显示物品文字说明、点击弹出原生物品菜单（含查看辞典/兑换/库存成本）；成本核算清单与库存成本数据的写入纳入云同步标记（增改条目、录入/清空库存成本、市场买入加权后立即触发上传），不再依赖其他操作顺带上传。v1.53.0——成本核算卡片展开标题左侧加三角指示（展开后旋转）；市场详情只对生产/烹饪成品显示「精算」按钮；成本核算（侧栏入口+精算）改为独立设置开关并纳入云同步；烹饪/生产/采集列表优化、点金辅助、农业辅助五项合并为设置页「生产采集界面优化」一个开关。v1.52.0——库存成本输入限两位小数；小计括号差额为 +0 时不显示；成本核算清单与库存成本纳入云同步（整份覆盖、归一化比对）；云同步改为连续 3 条修改或停止修改 5 秒后上传，云端旧脚本无法本地覆盖的字段暂存并在上传时原样带回。v1.51.0——成本核算卡片改为「直接买入材料」「从基础原料制作」两个可展开块——前者仅列一层直接材料、含库存成本列与按出售/收购小计的括号差额（正数绿字、负数红字），后者列完整逐层树、无库存成本列与括号；展开状态跨重绘保留。v1.50.0——修复小计括号差额：中间产物自身录有库存成本时按它核算，不再误展开子节点显示 +0；成本核算页改为复用主脚本行情 API（含 v1.44.4 单物品强刷修复），缺报价材料恢复行情后自动重绘，不再另拉全量快照自造取数。v1.49.0——修复替换食材按钮尺寸（不再覆盖原生 .btn 字号/内边距）；「仓库成本」改名「库存成本」，录入浮窗改确定/清空/取消三按钮；悬停物品行情新增库存成本行；成本表用量并入材料列（x数字）、第二列改库存成本，最终小计括号显示市场小计−库存合计差额。v1.48.0——物品菜单新增彩色像素图标「仓库成本」（背包无该物品时隐藏，录入浮窗默认填左一价，确定保存、点外部关闭），市场买入后按库存与成交价加权更新本地成本；替换食材按钮与删除按钮等高；面包等战斗掉落物改标「战斗掉落」。v1.47.1——修复成本核算侧栏图标显示样式差异、精算按钮样式，选择浮层筛选点击消失与图标重叠（全部档不显示第二层），采集/掉落类食材误标「配方不可用」，替换食材改用游戏原生选择界面。v1.47.0——成本核算界面改炼金式两层筛选图标网格（全部/生产/烹饪各四分支）；侧栏入口换趋势图表图标；市场详情收藏旁新增「精算」按钮一键加入/剔除清单；成本核算支持烹饪配方与「食材重构」替代食材（研究 126 解锁后显示替换按钮）。v1.46.2——修复全量市场快照漏物品（如无卖单的松露意面）时误判「暂无市场行情」——缺底数先走单物品强刷确认，失败延时重试，快照到达后恢复同物品其他等级。v1.46.1——统一成本核算入口的侧栏文字样式，并换用表格图标。v1.46.0——成本核算支持自选清单与宽屏双列。v1.45.2——收紧成本表，材料用量与双侧报价分列对齐。v1.45.1——修复成本核算页展开长配方后无法滚动的问题。v1.45.0——新增奇点科技生产成本核算，可逐层展开至采集和梳毛原料。v1.44.3——修复云同步开关与预约恢复、研究账号切换、定时钓鱼队列恢复及构建校验。v1.44.2——修复研究队列云同步「已完成研究复活」竞态——云端旧队列覆盖本地时，按游戏实时等级过滤掉目标已达成的条目（与 plan()/settleSubmitted 同口径，含正在研究任务 +1），比对时同口径过滤避免每次刷新误报覆盖。v1.44.1——toolbar「手动云同步」按钮改为与签到按钮同款青色发光样式（文字由「同步」改「手动云同步」）。v1.44.0——云同步新增市场「我的收藏」同步（localStorage.favorite 的 itemId 数组，归一化去重排序后入 payload；挂钩 Utils.setData 自动上传；云端覆盖前弹窗对比两端收藏数量由用户决定整份覆盖）+ toolbar 签到按钮旁新增「同步」按钮（仅上传本地到云端，不拉取）。v1.43.7——修复刷新时误报「云端已覆盖本地」——开关按脚本真实语义归一化比对（null 或 1 都=开、0=关），null 与 1 不再判为不同；研究按钮缺料红框内发光改呼吸动画。v1.43.6——研究队列按钮缺料提示——队首材料确实不足（复用研究队列已有的 researchStatus 判定）时，快捷按钮红边框 + 红色内发光、字保持黑色，title 补注「队首材料不足，等待补充」。v1.43.5——pull 绑定到游戏主界面顶栏 toolbar-container——进入游戏（含刷新、回退登录页后重新进入）时各发一次 GET，同一节点只拉一次、回退清空以允许再拉；服务端 GET/GET 与 PUT/PUT 各自 2 秒限流、两者互不干扰。v1.43.4——修复刷新不发 pull：从 document-idle 延后到主界面就绪后再拉。v1.43.3——云同步 uid 安全加固——覆盖/上传前实时校验当前游戏玩家 uid（pull 请求前后双闸、push 上传前后双闸、flush 检测账号切换丢弃旧状态），防止 A 回退登录页后 B 登录被 A 的云端配置串号覆盖。v1.43.2——云同步与脚本加载并行——4 个 init 立即执行不等网络，服务端不可达/挂起都不影响加载（单次请求 3 秒超时）；启动只 pull 不 push，拉取后与本地比对，一致不覆盖不通知，仅云端覆盖本地 / push 成功 / push 失败三类用通知栏反馈；回退登录页不 push、不 pull；未登录不同步、不等待 uid；设置页云同步开关，本地设置/研究队列/钓鱼预约变化时 2 秒节流自动上传；首次开启云端有数据则二选一，无数据静默启用；钓鱼预约新增 day 日期字段跨日不同步；队列条目去 submitted、本地租约不进 payload；明文 JSON + XOR/Base64 混淆传输。自动收菜按钮 60 秒往返进度 CSS keyframes 动画；研究队列（预留材料与自动结算）、自动接受任务/领奖、市场行情、采集/生产/烹饪详情优化、防呆设置、点金辅助、农业辅助（自动收菜+好友农场预览）、检查更新、定时钓鱼、炼金经验效率与越级计算等，详见脚本正文。
 // @author       一心不乱
 // @match        https://nekoidle.com/*
 // @match        https://nekoidle.net/*
@@ -7330,8 +7330,25 @@
                     }
                     try { return JSON.stringify(c); } catch (e) { return String(c); }
                 };
+                // 限速回包识别：服务端触发 request_too_frequent 时 content 可能是错误码字符串，
+                // 也可能是结构化对象。命中后立即让自动收菜进入退避，避免断线与连续失败。
+                const isRateLimit = function (c) {
+                    if (c == null) return false;
+                    let text = textOf(c);
+                    if (c && typeof c === 'object') {
+                        // 结构化对象：把所有原始错误码也纳入判定，防止 message 是中文但 code 是英文
+                        try {
+                            const codes = Object.keys(c).map(function (k) { return String(c[k]); }).join(' ');
+                            text += ' ' + codes;
+                        } catch (e) { /* 忽略 */ }
+                    }
+                    return /request_too_frequent|too_frequent|请求过于频繁/i.test(text);
+                };
                 const wrapped = function (data) {
                     const c = data && data.content;
+                    if (isRateLimit(c)) {
+                        try { onHarvestRateLimited(); } catch (e2) { /* 退避失败不影响提示 */ }
+                    }
                     if (c && typeof c === 'object') {
                         let text = textOf(c);
                         if (MSG.errorMessages && MSG.errorMessages[text]) text = MSG.errorMessages[text];
@@ -7495,7 +7512,127 @@
             } catch (e) { /* 忽略 */ }
         }
 
-        // 可收获且未上原生地块锁的地块 → 逐块发送收获消息；补种由服务端原生「自动播种」完成
+        // ---- 收获请求限流：按农田批量 + 串行队列 + 间隔发送 + 命中限速退避（v1.59.3） ----
+        // 旧版逐地块 MSG.send('plant_harvest', {farm_id, plot_index})，几十块地同时成熟会瞬间
+        // 发出几十条请求，服务端触发 request_too_frequent（"请求过于频繁，已断开连接"）。
+        // 现改为复用游戏原生「全部收获」按钮的批量协议：MSG.send('plant_harvest', {farm_id})，
+        // 每个农田一条请求即可收完该农田所有成熟地块（服务端自动跳过 plot_lock 地块）。
+        // tick 只按农田收集待收地块入队，pump 每隔 HARVEST_SEND_GAP_MS 发一条批量请求；
+        // 命中限速回包后退避 HARVEST_BACKOFF_MS 并自适应加大间隔，冷却期内暂停队列。
+        const HARVEST_SEND_GAP_MS = 450;        // 相邻两条批量收获请求的最小间隔
+        const HARVEST_MAX_GAP_MS = 3000;        // 退避后间隔上限
+        const HARVEST_BACKOFF_MS = 15000;       // 命中限速后的冷却时长
+        const harvestQueue = [];                // 待发送 [{farmId, plotIdxs: [i...]}]
+        let harvestPumpTimer = null;            // 串行泵定时器
+        let harvestBackoffUntil = 0;            // 退避截止时间戳
+        let harvestGapMs = HARVEST_SEND_GAP_MS; // 当前发送间隔（命中限速后自适应加大）
+        let harvestSent = 0;                    // 本轮覆盖的地块数（日志用）
+        let harvestBatches = 0;                 // 本轮实际发出的批量请求数
+        let harvestNoAuto = 0;
+
+        function onHarvestRateLimited() {
+            const now = Date.now();
+            if (harvestPumpTimer) { clearTimeout(harvestPumpTimer); harvestPumpTimer = null; }
+            harvestBackoffUntil = now + HARVEST_BACKOFF_MS;
+            harvestGapMs = Math.min(harvestGapMs * 2, HARVEST_MAX_GAP_MS);
+            // 只清待发队列（未发的冷却后重扫）；已发地块保留在途标记至 15 秒自然过期，
+            // 避免退避后重复收已收地块刷「操作失败」提示
+            harvestQueue.length = 0;
+            hlog('命中服务端限速（请求过于频繁），暂停收菜 ' + HARVEST_BACKOFF_MS / 1000 +
+                ' 秒，发送间隔调整为 ' + harvestGapMs + 'ms');
+        }
+
+        // 距上次限速 5 分钟无新触发：发送间隔回落到基础值（避免一次命中后永久变慢）
+        const HARVEST_GAP_RECOVER_MS = 5 * 60 * 1000;
+        function recoverHarvestGap() {
+            if (harvestGapMs === HARVEST_SEND_GAP_MS) return;
+            const lastHit = harvestBackoffUntil - HARVEST_BACKOFF_MS;
+            if (lastHit > 0 && Date.now() - lastHit >= HARVEST_GAP_RECOVER_MS) {
+                harvestGapMs = HARVEST_SEND_GAP_MS;
+                hlog('距上次限速已超过 5 分钟，发送间隔恢复为 ' + harvestGapMs + 'ms');
+            }
+        }
+
+        function flushHarvestLog() {
+            if (harvestBatches) {
+                hlog('本轮已发送 ' + harvestBatches + ' 条批量收获请求（覆盖 ' + harvestSent +
+                    ' 个地块，串行间隔 ' + harvestGapMs + 'ms）' +
+                    (harvestNoAuto ? '；其中 ' + harvestNoAuto + ' 个地块未开启原生「自动播种」，' +
+                    '收获后不会自动补种，可在种植页点亮地块右上角圆点' : ''));
+                scheduleBadgeSync(2000);   // 收获响应落定后重建角标
+            }
+            harvestSent = 0;
+            harvestBatches = 0;
+            harvestNoAuto = 0;
+        }
+
+        // 串行泵：每次只发一条按农田聚合的批量请求，发完隔 harvestGapMs 再发下一条；队列空则停泵并汇总日志
+        function pumpHarvestQueue() {
+            if (harvestPumpTimer) return;             // 已有泵在跑
+            if (Date.now() < harvestBackoffUntil) {   // 退避冷却中：到点再启泵
+                harvestPumpTimer = setTimeout(function () {
+                    harvestPumpTimer = null;
+                    pumpHarvestQueue();
+                }, harvestBackoffUntil - Date.now() + 50);
+                return;
+            }
+            const task = harvestQueue.shift();
+            if (!task) { flushHarvestLog(); return; }
+            try {
+                // 发送前复核：过滤排队期间已被手动收走/上锁/进入在途的地块
+                let farm = null;
+                eachFarm(function (f) { if (f.id === task.farmId) farm = f; });
+                if (!farm) {
+                    harvestPumpTimer = setTimeout(function () {
+                        harvestPumpTimer = null;
+                        pumpHarvestQueue();
+                    }, 30);
+                    return;
+                }
+                const plots = plotList(farm);
+                const now = Date.now();
+                const idxs = (task.plotIdxs || []).filter(function (i) {
+                    const pd = plots[i];
+                    if (!isHarvestable(pd) || (pd && pd.plot_lock) ||
+                        pendingFresh(pendingHarvest, task.farmId, i)) return false;
+                    // 批量请求覆盖整个农田：对列入的地块全部记录在途 + 补种观察
+                    markPending(pendingHarvest, task.farmId, i);
+                    if (pd.auto_enabled && pd.crop_id) {
+                        (replantWatch[farm.id] = replantWatch[farm.id] || {})[i] =
+                            { crop_id: pd.crop_id, at: now };
+                    }
+                    if (!pd.auto_enabled) harvestNoAuto++;
+                    return true;
+                });
+                if (!idxs.length) {   // 该农田已无可收地块：直接进入下一条
+                    harvestPumpTimer = setTimeout(function () {
+                        harvestPumpTimer = null;
+                        pumpHarvestQueue();
+                    }, 30);
+                    return;
+                }
+                // 复用游戏「全部收获」按钮协议：仅传 farm_id，一次收完该农田所有成熟地块
+                const ok = MSG.send('plant_harvest', { farm_id: farm.id });
+                if (ok === false) {   // 连接未就绪：撤销在途标记，下一轮重新扫描
+                    idxs.forEach(function (i) { clearPending(pendingHarvest, farm.id, i); });
+                } else {
+                    harvestSent += idxs.length;
+                    harvestBatches++;
+                }
+            } catch (e) {
+                hlog('收获发送异常：', e && e.message);
+            }
+            if (harvestQueue.length) {
+                harvestPumpTimer = setTimeout(function () {
+                    harvestPumpTimer = null;
+                    pumpHarvestQueue();
+                }, harvestGapMs);
+            } else {
+                flushHarvestLog();
+            }
+        }
+
+        // 按农田聚合成熟地块 → 每个农田一条批量收获请求；补种由服务端原生「自动播种」完成
         function tickPlanting() {
             try {
                 if (typeof UI === 'undefined' || typeof MSG === 'undefined') return;
@@ -7503,38 +7640,29 @@
                     ensurePlantState();   // 后台拉取种植数据，不打断当前页面
                     return;
                 }
+                if (Date.now() < harvestBackoffUntil) return;   // 限速退避中，本轮跳过
+                recoverHarvestGap();
                 harvestDataTries = 0;   // 数据已就位，重置失败计数（否则 3 次失败后永不重试）
                 judgeReplant();         // 先判定上一轮收获的补种观察（响应此时已落定）
-                let sent = 0;
-                let noAuto = 0;
+                harvestSent = 0;
+                harvestBatches = 0;
+                harvestNoAuto = 0;
                 eachFarm(function (farm) {
+                    const plotIdxs = [];
                     plotList(farm).forEach(function (pd, i) {
                         if (!isHarvestable(pd)) {
                             if (pd && pd.state !== 'ready') clearPending(pendingHarvest, farm.id, i);
                             return;
                         }
-                        // v1118 原生地块锁（plot_lock）：服务端批量收获/自动播种跳过锁定地块，
-                        // 但单块收获不校验（已实测可收走）——这里不发请求，配合下方 MSG.send
-                        // 中央拦截双保险
+                        // v1118 原生地块锁（plot_lock）：服务端批量收获会跳过锁定地块，
+                        // 这里也不把锁定地块列入批量请求，避免无意义请求
                         if (pd.plot_lock) return;
                         if (pendingFresh(pendingHarvest, farm.id, i)) return;   // 在途，等响应
-                        markPending(pendingHarvest, farm.id, i);
-                        // 开启了原生自动播种的地块进入补种观察（种子不足未补种时提醒）
-                        if (pd.auto_enabled && pd.crop_id) {
-                            (replantWatch[farm.id] = replantWatch[farm.id] || {})[i] =
-                                { crop_id: pd.crop_id, at: Date.now() };
-                        }
-                        MSG.send('plant_harvest', { farm_id: farm.id, plot_index: i });
-                        sent++;
-                        if (!(pd.auto_enabled)) noAuto++;   // 提示未开启原生自动播种的地块
+                        plotIdxs.push(i);
                     });
+                    if (plotIdxs.length) harvestQueue.push({ farmId: farm.id, plotIdxs: plotIdxs });
                 });
-                if (sent) {
-                    hlog('已发送 ' + sent + ' 个地块的收获请求' +
-                        (noAuto ? '（注意：其中 ' + noAuto + ' 个地块未开启原生「自动播种」，' +
-                        '收获后不会自动补种，可在种植页点亮地块右上角圆点）' : ''));
-                    scheduleBadgeSync(2000);   // 收获响应（含服务端补种后的地块状态）落定后重建角标
-                }
+                if (harvestQueue.length) pumpHarvestQueue();   // 串行发送，不在本轮循环内并发
             } catch (e) {
                 hlog('种植调度异常：', e && e.message);
             }
@@ -8399,7 +8527,7 @@
         // ---------------- 自动检查更新（GitHub raw 头部 @version 对比） ----------------
         // 注意：发布新版本时需同步修改 CURRENT_VERSION（与头部 @version 保持一致）。
         // 页面上下文无 GM_info（@grant none 且经 <script> 注入），只能内置当前版本号。
-        const CURRENT_VERSION = '1.59.1';
+        const CURRENT_VERSION = '1.59.3';
         const LS_UPD_KEY = 'nek_update_check_enabled';        // 检查更新开关，默认开
         const LS_UPD_REMIND = 'nek_update_remind_last';       // 上次提醒时间戳（提醒节流）
         const UPD_REMIND_INTERVAL = 60 * 60 * 1000;           // 提醒节流：距上次提醒超过 60 分钟才再次提醒
