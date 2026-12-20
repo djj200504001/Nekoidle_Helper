@@ -14,9 +14,9 @@ test('安装文件与模块源码一致，入口、版本号和单次初始化�
     assert.equal((script.match(/\/\/ NEK_ENHANCEMENTS_END/g) || []).length, 1);
     assert.equal((script.match(/nekEnhancements\.init\(\);/g) || []).length, 1);
     assert.equal((script.match(/function \(\) \{ nekEnhancements\.decorate\(\); \}/g) || []).length, 1);
-    assert.match(script, /@version\s+1\.60\.2\n/);
-    assert.match(script, /@description\s+v1\.60\.2：/);
-    assert.match(script, /const CURRENT_VERSION = '1\.60\.2';/);
+    assert.match(script, /@version\s+1\.60\.4\n/);
+    assert.match(script, /@description\s+v1\.60\.4：/);
+    assert.match(script, /const CURRENT_VERSION = '1\.60\.4';/);
     // 物品菜单「库存核算」入口与选择物品浮层共用原料提示（防止再次漏接）
     assert.match(script, /if \(addedNow\) showInventoryAddedInfo\(uid, id, addedNow\.qty, addedNow\.price, addedNow\.sourceKind\)/);
     assert.match(script, /function cloudChoice\(title, message, confirmText, cancelText\)/);
@@ -946,7 +946,7 @@ test('v1.59.9：开局提示复用游戏原生顶栏通知，固定文案 5 秒�
     assert.match(script, /showBootNotice\(\);    \/\/ 开局静默提示/);
 });
 
-test('v1.60.2：自动兑换 600 秒周期 + 两段循环覆盖（紫→黄）+ 5 秒倒计时浮窗（确定在左）', () => {
+test('v1.60.3~4：设置页开关控制自动兑换按钮显隐（隐藏强制 OFF / 显示可由按钮切换 ON-OFF）+ 600 秒周期 + 两段循环覆盖 + 5 秒倒计时浮窗（确定在左）', () => {
     const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8').replace(/\r\n/g, '\n');
     // 物品与节奏：核心/通行证 ID、每 600 秒检查、开局首轮错峰
     assert.match(script, /const EXCHANGE_CORE_ID = 2611;/);
@@ -960,9 +960,28 @@ test('v1.60.2：自动兑换 600 秒周期 + 两段循环覆盖（紫→黄）+ 
     assert.match(script, /MSG\.send\('buy_item', \{ id: cfg\.id, count: count \}\);/);
     assert.match(script, /const times = Math\.floor\(\(held - keep\) \/ cfg\.price\);/);
     assert.match(script, /const count = Math\.min\(times, EXCHANGE_SEND_MAX\);/);
-    // 开关默认关；按钮与收菜按钮同排；独立「保留N」入口已移除并整合进按钮
+    // 按钮 ON/OFF 默认关（只由按钮自身切换）；显示/隐藏按钮开关独立存储、默认显示；按钮与收菜按钮同排；独立「保留N」入口已移除
     assert.match(script, /const LS_EXCHANGE_KEY = 'nek_exchange_enabled';/);
     assert.match(script, /localStorage\.getItem\(LS_EXCHANGE_KEY\) === '1'/);
+    assert.match(script, /const LS_EXCHANGE_BUTTON_KEY = 'nek_exchange_button_visible';/);
+    assert.match(script, /localStorage\.getItem\(LS_EXCHANGE_BUTTON_KEY\) !== '0'/);
+    assert.match(script, /const isExchangeButtonVisible = \(\) => \{/);
+    assert.match(script, /const setExchangeButtonVisible = v => \{/);
+    // 设置页开关改为显示/隐藏按钮：不调用 setExchangeEnabled，不影响按钮 ON/OFF
+    assert.ok(!script.includes('setExchangeEnabled(exchangeToggle.checked)'));
+    assert.match(script, /if \(exchangeToggle\) exchangeToggle\.checked = isExchangeButtonVisible\(\);/);
+    assert.match(script, /setExchangeButtonVisible\(exchangeToggle\.checked\);/);
+    assert.match(script, /ensureExchangeButton\(\);   \/\/ 立即显示\/移除按钮/);
+    assert.match(script, /if \(toggle && toggle\.checked !== isExchangeButtonVisible\(\)\) toggle\.checked = isExchangeButtonVisible\(\);/);
+    assert.match(script, /if \(exchangeToggleSt && exchangeToggleSt\.checked !== isExchangeButtonVisible\(\)\) exchangeToggleSt\.checked = isExchangeButtonVisible\(\);/);
+    assert.match(script, /显示自动兑换按钮<\/div>/);
+    assert.match(script, /if \(!isExchangeButtonVisible\(\)\) \{   \/\/ 隐藏按钮（同时已强制 OFF），移除按钮节点/);
+    // v1.60.4：隐藏按钮 = 强制 OFF；显示后可由按钮切换 ON/OFF；云端应用同步规范化
+    assert.match(script, /if \(localStorage\.getItem\(LS_EXCHANGE_BUTTON_KEY\) === '0'\) return false;\n\s*return localStorage\.getItem\(LS_EXCHANGE_KEY\) === '1';/);
+    assert.match(script, /if \(!v\) localStorage\.setItem\(LS_EXCHANGE_KEY, '0'\);   \/\/ 隐藏按钮 = 强制 OFF/);
+    assert.match(script, /if \(localStorage\.getItem\(LS_EXCHANGE_KEY\) !== '0'\) localStorage\.setItem\(LS_EXCHANGE_KEY, '0'\);/);
+    assert.match(script, /if \(localStorage\.getItem\(CLOUD_SETTING_KEYS\.exchangeButton\) === '0'\) \{\n\s*localStorage\.setItem\(CLOUD_SETTING_KEYS\.exchange, '0'\);\n\s*\}/);
+    assert.match(script, /if \(btn\) btn\.remove\(\);/);
     assert.match(script, /btn\.className = 'nek-exchange-toggle';/);
     assert.match(script, /harvestBtn\.insertAdjacentElement\('afterend', btn\);/);
     assert.ok(!/nek-exchange-keep-btn|paintExchangeKeepButton/.test(script));
@@ -1003,8 +1022,10 @@ test('v1.60.2：自动兑换 600 秒周期 + 两段循环覆盖（紫→黄）+ 
     assert.match(script, /ensureExchangeButton\(\);/);
     assert.match(script, /setInterval\(exchangeTick, EXCHANGE_TICK_MS\);/);
     assert.match(script, /setTimeout\(exchangeTick, BOOT_EXCHANGE_FIRST_MS\);/);
-    // 云同步：开关与保留数量纳入 payload
-    assert.match(script, /exchange: 'nek_exchange_enabled', exchangeKeepCore: 'nek_exchange_keep_core'/);
+    // 云同步：按钮 ON/OFF、按钮显隐、保留数量均纳入 payload
+    assert.match(script, /exchange: 'nek_exchange_enabled', exchangeButton: 'nek_exchange_button_visible',/);
+    assert.match(script, /exchangeKeepCore: 'nek_exchange_keep_core'/);
+    assert.match(script, /if \(!Object\.hasOwn\(probe\.settings \|\| \{\}, 'exchangeButton'\)\) \{/);
     assert.match(script, /settings\.exchangeKeepCore = String\(normalizeExchangeKeepCore\(settings\.exchangeKeepCore\)\);/);
     // 按钮行允许换行，避免新增按钮在小屏溢出
     assert.match(script, /justify-content: flex-end; gap: 4px 6px; align-items: center; min-height: 24px; \}/);
