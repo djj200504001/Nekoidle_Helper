@@ -14,9 +14,9 @@ test('安装文件与模块源码一致，入口、版本号和单次初始化�
     assert.equal((script.match(/\/\/ NEK_ENHANCEMENTS_END/g) || []).length, 1);
     assert.equal((script.match(/nekEnhancements\.init\(\);/g) || []).length, 1);
     assert.equal((script.match(/function \(\) \{ nekEnhancements\.decorate\(\); \}/g) || []).length, 1);
-    assert.match(script, /@version\s+1\.59\.9\n/);
-    assert.match(script, /@description\s+v1\.59\.9：/);
-    assert.match(script, /const CURRENT_VERSION = '1\.59\.9';/);
+    assert.match(script, /@version\s+1\.60\.2\n/);
+    assert.match(script, /@description\s+v1\.60\.2：/);
+    assert.match(script, /const CURRENT_VERSION = '1\.60\.2';/);
     // 物品菜单「库存核算」入口与选择物品浮层共用原料提示（防止再次漏接）
     assert.match(script, /if \(addedNow\) showInventoryAddedInfo\(uid, id, addedNow\.qty, addedNow\.price, addedNow\.sourceKind\)/);
     assert.match(script, /function cloudChoice\(title, message, confirmText, cancelText\)/);
@@ -944,4 +944,68 @@ test('v1.59.9：开局提示复用游戏原生顶栏通知，固定文案 5 秒�
     assert.match(script, /if \(Date\.now\(\) - bootGate\.startAt >= BOOT_QUIET_MS\) return;/);
     assert.match(script, /setTimeout\(showBootNotice, 100\);/);
     assert.match(script, /showBootNotice\(\);    \/\/ 开局静默提示/);
+});
+
+test('v1.60.2：自动兑换 600 秒周期 + 两段循环覆盖（紫→黄）+ 5 秒倒计时浮窗（确定在左）', () => {
+    const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8').replace(/\r\n/g, '\n');
+    // 物品与节奏：核心/通行证 ID、每 600 秒检查、开局首轮错峰
+    assert.match(script, /const EXCHANGE_CORE_ID = 2611;/);
+    assert.match(script, /const EXCHANGE_PASS_ID = 2601;/);
+    assert.match(script, /const EXCHANGE_TICK_MS = 600000;/);
+    assert.match(script, /const BOOT_EXCHANGE_FIRST_MS = 20000;/);
+    // 兑换条目实时读 Data.shop（比例/商品 id 可随游戏更新自适应）
+    assert.match(script, /if \(!s \|\| s\.type !== 'exchange'\) continue;/);
+    assert.match(script, /Number\(s\.material\) !== EXCHANGE_CORE_ID \|\| Number\(s\.item\) !== EXCHANGE_PASS_ID/);
+    // 原生购买协议 + 保留数量口径
+    assert.match(script, /MSG\.send\('buy_item', \{ id: cfg\.id, count: count \}\);/);
+    assert.match(script, /const times = Math\.floor\(\(held - keep\) \/ cfg\.price\);/);
+    assert.match(script, /const count = Math\.min\(times, EXCHANGE_SEND_MAX\);/);
+    // 开关默认关；按钮与收菜按钮同排；独立「保留N」入口已移除并整合进按钮
+    assert.match(script, /const LS_EXCHANGE_KEY = 'nek_exchange_enabled';/);
+    assert.match(script, /localStorage\.getItem\(LS_EXCHANGE_KEY\) === '1'/);
+    assert.match(script, /btn\.className = 'nek-exchange-toggle';/);
+    assert.match(script, /harvestBtn\.insertAdjacentElement\('afterend', btn\);/);
+    assert.ok(!/nek-exchange-keep-btn|paintExchangeKeepButton/.test(script));
+    // 按钮 ON 黄底、OFF 米灰底；进度像自动收菜一样两段循环：第一段紫 rgba(168, 70, 240, 0.9)，第二段黄底重置
+    assert.match(script, /const EXCHANGE_BAR_COVER = 'rgba\(168, 70, 240, 0\.9\)';/);
+    assert.match(script, /'\.nek-exchange-fill\.green \{ background: ' \+ EXCHANGE_BAR_COVER \+ ';'/);
+    assert.match(script, /'\.nek-exchange-fill\.yellow \{ background: var\(--c-warning, #ffd93b\);/);
+    assert.match(script, /'  animation: nek-exchange-green ' \+ \(EXCHANGE_TICK_MS \* 2\) \+ 'ms linear forwards; \}'/);
+    assert.match(script, /'  animation: nek-exchange-yellow ' \+ \(EXCHANGE_TICK_MS \* 2\) \+ 'ms linear forwards; \}'/);
+    assert.match(script, /\.nek-exchange-toggle\.off \{ background: #f3f3ca; color: #939393; \}/);
+    // OFF→ON 时弹出保留数量浮窗；5 秒倒计时自动关闭（确定按钮显示「确定（X秒）」）、聚焦输入框或输入时停表
+    assert.match(script, /const EXCHANGE_KEEP_DIALOG_AUTO_CLOSE_MS = 5000;/);
+    assert.match(script, /function openExchangeKeepDialog\(afterClose\)/);
+    assert.match(script, /actions\.appendChild\(okBtn\);       \/\/ 确定按钮在左（带倒计时）/);
+    assert.match(script, /actions\.appendChild\(cancelBtn\);   \/\/ 取消按钮在右/);
+    assert.ok(script.indexOf('actions.appendChild(okBtn);') < script.indexOf('actions.appendChild(cancelBtn);'));
+    assert.match(script, /okBtn\.textContent = '确定（' \+ remainSec \+ '秒）';/);
+    assert.match(script, /autoCloseTimer = setInterval\(function \(\) \{/);
+    assert.match(script, /remainSec -= 1;/);
+    assert.match(script, /if \(remainSec <= 0\) \{ close\(\); return; \}/);
+    assert.match(script, /input\.addEventListener\('focus', stopAutoClose\);/);
+    assert.match(script, /input\.addEventListener\('input', stopAutoClose\);/);
+    {
+        // 弹窗不能自动聚焦，否则 focus 会立刻停表导致自动关闭失效
+        const dialogFn = script.slice(script.indexOf('function openExchangeKeepDialog'), script.indexOf('function ensureExchangeButton'));
+        assert.ok(dialogFn.length > 0 && !/input\.focus\(\)|input\.select\(\)/.test(dialogFn));
+    }
+    assert.match(script, /openExchangeKeepDialog\(function \(\) \{ setTimeout\(exchangeTick, 300\); \}\);/);
+    assert.match(script, /if \(exchangeKeepDialogOpen\) return;   \/\/ 保留数量浮窗未关闭时不兑换/);
+    // 设置页开关/输入框保留
+    assert.match(script, /input\.className = 'input nek-exchange-keep-input';/);
+    assert.match(script, /input class="input nek-assist-exchange-keep" type="number" min="0"/);
+    assert.match(script, /input type="checkbox" class="nek-assist-exchange-toggle"/);
+    assert.match(script, /exchangeKeep\.addEventListener\('change', commitExchangeKeep\);/);
+    // 开局静默与限速退避、初始化挂载
+    assert.match(script, /if \(now < harvestBackoffUntil\) return;         \/\/ 全局限速退避中（与收菜共享）/);
+    assert.match(script, /if \(!isEnabled\(\) \|\| !isExchangeEnabled\(\)\) return;/);
+    assert.match(script, /ensureExchangeButton\(\);/);
+    assert.match(script, /setInterval\(exchangeTick, EXCHANGE_TICK_MS\);/);
+    assert.match(script, /setTimeout\(exchangeTick, BOOT_EXCHANGE_FIRST_MS\);/);
+    // 云同步：开关与保留数量纳入 payload
+    assert.match(script, /exchange: 'nek_exchange_enabled', exchangeKeepCore: 'nek_exchange_keep_core'/);
+    assert.match(script, /settings\.exchangeKeepCore = String\(normalizeExchangeKeepCore\(settings\.exchangeKeepCore\)\);/);
+    // 按钮行允许换行，避免新增按钮在小屏溢出
+    assert.match(script, /justify-content: flex-end; gap: 4px 6px; align-items: center; min-height: 24px; \}/);
 });
