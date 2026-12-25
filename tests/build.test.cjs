@@ -18,9 +18,9 @@ test('安装文件与模块源码一致，入口、版本号和单次初始化�
     assert.equal((script.match(/\/\/ NEK_ENHANCEMENTS_END/g) || []).length, 1);
     assert.equal((script.match(/nekEnhancements\.init\(\);/g) || []).length, 1);
     assert.equal((script.match(/function \(\) \{ nekEnhancements\.decorate\(\); \}/g) || []).length, 1);
-    assert.match(script, /@version\s+1\.61\.0\n/);
-    assert.match(script, /@description\s+v1\.61\.0：/);
-    assert.match(script, /const CURRENT_VERSION = '1\.61\.0';/);
+    assert.match(script, /@version\s+1\.61\.1\n/);
+    assert.match(script, /@description\s+v1\.61\.1：/);
+    assert.match(script, /const CURRENT_VERSION = '1\.61\.1';/);
     // 物品菜单「库存核算」入口与选择物品浮层共用原料提示（防止再次漏接）
     assert.match(script, /if \(addedNow\) showInventoryAddedInfo\(uid, id, addedNow\.qty, addedNow\.price, addedNow\.sourceKind\)/);
     assert.match(script, /function cloudChoice\(title, message, confirmText, cancelText\)/);
