@@ -10,13 +10,17 @@ test('安装文件与模块源码一致，入口、版本号和单次初始化�
     const source = fs.readFileSync(path.join(root, 'src/enhancements.js'), 'utf8').replace(/\r\n/g, '\n').split('// CommonJS test exports')[0].trim();
     const embedded = source.split('\n').map(line => line.trim() ? '        ' + line : '').join('\n');
     assert.ok(script.includes(embedded));
+    const upgradeSource = fs.readFileSync(path.join(root, 'src/upgrade-advice.js'), 'utf8').replace(/\r\n/g, '\n').split('// CommonJS test exports')[0].trim();
+    assert.ok(script.includes(upgradeSource.split('\n').map(line => line.trim() ? '        ' + line : '').join('\n')));
+    assert.equal((script.match(/const upgradeAdvice = createNekUpgradeAdvice\(/g) || []).length, 1);
+    assert.equal((script.match(/function \(\) \{ upgradeAdvice\.decorate\(\); \}/g) || []).length, 1);
     assert.equal((script.match(/\/\/ NEK_ENHANCEMENTS_START/g) || []).length, 1);
     assert.equal((script.match(/\/\/ NEK_ENHANCEMENTS_END/g) || []).length, 1);
     assert.equal((script.match(/nekEnhancements\.init\(\);/g) || []).length, 1);
     assert.equal((script.match(/function \(\) \{ nekEnhancements\.decorate\(\); \}/g) || []).length, 1);
-    assert.match(script, /@version\s+1\.60\.4\n/);
-    assert.match(script, /@description\s+v1\.60\.4：/);
-    assert.match(script, /const CURRENT_VERSION = '1\.60\.4';/);
+    assert.match(script, /@version\s+1\.61\.0\n/);
+    assert.match(script, /@description\s+v1\.61\.0：/);
+    assert.match(script, /const CURRENT_VERSION = '1\.61\.0';/);
     // 物品菜单「库存核算」入口与选择物品浮层共用原料提示（防止再次漏接）
     assert.match(script, /if \(addedNow\) showInventoryAddedInfo\(uid, id, addedNow\.qty, addedNow\.price, addedNow\.sourceKind\)/);
     assert.match(script, /function cloudChoice\(title, message, confirmText, cancelText\)/);

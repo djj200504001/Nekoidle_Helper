@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         银河猫娘放置小助手
 // @namespace    https://nekoidle.com/
-// @version      1.60.4
-// @description  v1.60.4：设置页「显示自动兑换按钮」关闭时隐藏按钮并强制按钮 OFF（停用自动兑换）；打开后按钮显示为 OFF，可由按钮切换 ON/OFF。隐藏状态下即便云端残留 enabled 也按 OFF 处理并在同步应用时规范化。v1.60.3——自动兑换周期改为 600 秒（10 分钟）、进度覆盖改为与自动收菜同款两段循环（紫 rgba(168, 70, 240, 0.9) → 黄底重置）；OFF→ON 保留数量浮窗自动关闭改为 5 秒倒计时，确定按钮在左并显示「确定（X秒）」、取消按钮在右，输入框获得焦点或开始输入后停表（弹窗不自动聚焦）。v1.60.1——自动兑换按钮整合保留数量入口——移除独立「保留N」按钮，按钮由 OFF 切换到 ON 时弹出保留数量浮窗，浮窗关闭后才开始检查，按钮 ON 黄底、OFF 米灰底。v1.60.0——自动兑换（伪造的核心 → 匿名通行证）——队列进度条下方新增「自动兑换：ON/OFF」按钮：开启后每 60 秒检查一次，按 Data.shop 兑换条目（100 伪造的核心 → 1 匿名通行证）实时计算可兑换份数并复用游戏原生 buy_item 批量协议兑换，只兑换超过保留数量的部分。v1.59.9——新增开局静默提示——脚本注入后复用游戏原生顶栏通知展示「小助手已启用，防断流静默中，5秒后开始处理队列信息」，固定文案展示 5 秒、不做倒计时，等通知组件就绪后只显示一次。v1.59.8——新增开局发包闸门——进入游戏瞬间服务端按连接级限速、原生握手与回包连锁（auth/init_character_data/get_chat/research_info/get_loans）密集发包，脚本自动模块同时首轮最易撞线断连；现在脚本注入起 5 秒静默期内抑制研究/任务自动发包并复用游戏原生回包（不再重复查 research_info/init_character_data），收菜首轮错峰到 10 秒、钓鱼首轮错峰到 15 秒。v1.59.7——自动收菜收获发包基础间隔由 450ms 提升到 500ms——服务端新增连接级限速（短时间重复发包会断连），不同星球/同星球各农田的相邻收获请求统一按 500ms 串行发送，进一步降低断连风险。v1.59.6——自动收菜收到服务端「作物尚未成熟」（plant_not_ready）时自动刷新一次种植数据（plant_get_data）并短时暂停收菜，修复本地快照过期导致成熟误判、错误反复弹窗只能手动刷新页面的问题；5 秒刷新节流 + 8 秒冷却防止批量连错重复刷新。v1.59.5——研究项目旁的「开始研究/加入队列」与「加入研究队列」合并为一个按钮——游戏队列未满时点它直接走原生确认弹窗加入队列；队列已满时改为暂存到小助手队列，空出后自动补入。v1.59.4——适配游戏新增的原生研究队列——开研改用 research_queue_add 按游戏队列空位逐条补入（材料加入游戏队列时由游戏扣除，可在游戏内移出退材料），排队项与待确认项计入后续层级计费；到期先 research_status 推进队列再由 research_finish 一次结算 pending；研究队列不再受 100 项上限阻塞在开研环节。v1.59.3——自动收菜改为复用游戏原生「全部收获」批量协议——每个农田只发一条 plant_harvest（不传 plot_index），服务端一次收完该农田所有成熟地块并自动跳过锁定地块，从根源上避免逐地块请求触发 request_too_frequent 限速；多个农田仍串行间隔发送并保留限速退避。v1.59.2——自动收菜改串行队列间隔发送（450ms 起），命中限速后退避 15 秒并自适应加大间隔，5 分钟无触发自动恢复。v1.59.1——适配游戏 v1205 更新，服务端 error 对象回包摊平成可读文案；自动收菜补齐新版种植状态字段并兼容数组/对象地块，成熟判断按 mature_at/growth_progress 双口径；收获成果数量只累加有限数值。v1.59.0——采集/生产/烹饪/炼金共用经验效率、目标等级计算与快捷按钮组件，删除重复实现；满级隐藏计算模块与升级次数按钮，保留背包可执行次数按钮。v1.58.9——修复从物品菜单「库存核算」加入账本时未弹出原料提示浮窗——该入口与「选择物品」浮层统一提示直接生产原料并支持一键加入。v1.58.8——库存核算物品名复用游戏原生悬浮说明与点击菜单，三角独立热区扩大；单价浮窗中间按钮改「清空」——仅清单价数据、保留批次与预警；加入核算后浮窗提示直接生产原料并支持一键加入；云同步二选一改用游戏内浮窗替代系统弹窗。v1.58.7——生产回包 remove 按背包堆叠 ID 反查真实用料——替换食材/多倍行动不再误用配方原物品或把堆叠 ID 当物品 ID；记账时机与差额口径不变。v1.58.6——移植远端逐层补货计划——库存核算页新增「查看补货计划」，按双阈值汇总预警物品，递归展开配方并合并建议采购/计划生产/需自行获取数量。v1.58.5——修正手动价语义——仅生产成品手动录入的综合单价锁定，生产消耗批次的手动价参与上游价重算。v1.58.4——成品综合单价悬浮显示完整价格计算公式；预警浮窗拆为数值与当日峰值百分比双条件，均为 0 关闭。v1.58.3——生产成品改为一个队列一条批次，材料跨种类/跨批次成本合计后除以总产出得综合单价；旧拆分批次自动合并；缺报价与补录重算按队列生效。v1.58.2——库存核算新增清空数据按钮、移除物品无需二次确认；缺报价与补录重算支持历史批次（按同队列消耗反推来源）。v1.58.1——库存核算不再自动纳入新进仓库物品；生产成品按 FIFO 来源批次拆分单价，缺价显示「XX物品缺报价」并在补录后自动重算，手动录入价优先。v1.58.0——修复生产账本补记反复触发云同步（低优先级合并 + 相同内容不重复上传）；库存核算标签前置并修复物品详情跳转；展开斑马纹悬浮查看批次细节；物品列收窄一半、预警列后加删除按钮；队列按钮行新增库存提醒按钮。v1.57.0——新增库存核算页（成本核算页第二标签）——按「初始库存（仓库无货填0）+ 借贷流水」记账，批次明细逐列对齐、初始库存置顶、借/贷方向标注、预警列显示实时比例，市场分类筛选+搜索选物品，市场交易与历史记录标记式校验，流水保留最近200条并纳入云同步；物品菜单「库存成本」改为「库存核算」跳转。v1.56.0——修复部分成交收购单的库存成本——结算项自带 side/price，改为直接按结算项的求购单价核算（side=2 入库、item=1 金币找零排除），分批成交分别点领取各自按该批成交价入库加权，不再依赖订单列表。v1.55.0——挂单收购物品后库存成本不更新修复：挂单成交先进结算池、领取才入库，领取时按结算 order_id 从订单取真实成交价，入库回包按该价加权（本地有库存但未录成本时直接采用成交价）；移除挂单回包误清空暂存单价与 120 秒过期限制。v1.54.0——成本核算材料树复用游戏原生交互——悬浮材料名显示物品文字说明、点击弹出原生物品菜单（含查看辞典/兑换/库存成本）；成本核算清单与库存成本数据的写入纳入云同步标记（增改条目、录入/清空库存成本、市场买入加权后立即触发上传），不再依赖其他操作顺带上传。v1.53.0——成本核算卡片展开标题左侧加三角指示（展开后旋转）；市场详情只对生产/烹饪成品显示「精算」按钮；成本核算（侧栏入口+精算）改为独立设置开关并纳入云同步；烹饪/生产/采集列表优化、点金辅助、农业辅助五项合并为设置页「生产采集界面优化」一个开关。v1.52.0——库存成本输入限两位小数；小计括号差额为 +0 时不显示；成本核算清单与库存成本纳入云同步（整份覆盖、归一化比对）；云同步改为连续 3 条修改或停止修改 5 秒后上传，云端旧脚本无法本地覆盖的字段暂存并在上传时原样带回。v1.51.0——成本核算卡片改为「直接买入材料」「从基础原料制作」两个可展开块——前者仅列一层直接材料、含库存成本列与按出售/收购小计的括号差额（正数绿字、负数红字），后者列完整逐层树、无库存成本列与括号；展开状态跨重绘保留。v1.50.0——修复小计括号差额：中间产物自身录有库存成本时按它核算，不再误展开子节点显示 +0；成本核算页改为复用主脚本行情 API（含 v1.44.4 单物品强刷修复），缺报价材料恢复行情后自动重绘，不再另拉全量快照自造取数。v1.49.0——修复替换食材按钮尺寸（不再覆盖原生 .btn 字号/内边距）；「仓库成本」改名「库存成本」，录入浮窗改确定/清空/取消三按钮；悬停物品行情新增库存成本行；成本表用量并入材料列（x数字）、第二列改库存成本，最终小计括号显示市场小计−库存合计差额。v1.48.0——物品菜单新增彩色像素图标「仓库成本」（背包无该物品时隐藏，录入浮窗默认填左一价，确定保存、点外部关闭），市场买入后按库存与成交价加权更新本地成本；替换食材按钮与删除按钮等高；面包等战斗掉落物改标「战斗掉落」。v1.47.1——修复成本核算侧栏图标显示样式差异、精算按钮样式，选择浮层筛选点击消失与图标重叠（全部档不显示第二层），采集/掉落类食材误标「配方不可用」，替换食材改用游戏原生选择界面。v1.47.0——成本核算界面改炼金式两层筛选图标网格（全部/生产/烹饪各四分支）；侧栏入口换趋势图表图标；市场详情收藏旁新增「精算」按钮一键加入/剔除清单；成本核算支持烹饪配方与「食材重构」替代食材（研究 126 解锁后显示替换按钮）。v1.46.2——修复全量市场快照漏物品（如无卖单的松露意面）时误判「暂无市场行情」——缺底数先走单物品强刷确认，失败延时重试，快照到达后恢复同物品其他等级。v1.46.1——统一成本核算入口的侧栏文字样式，并换用表格图标。v1.46.0——成本核算支持自选清单与宽屏双列。v1.45.2——收紧成本表，材料用量与双侧报价分列对齐。v1.45.1——修复成本核算页展开长配方后无法滚动的问题。v1.45.0——新增奇点科技生产成本核算，可逐层展开至采集和梳毛原料。v1.44.3——修复云同步开关与预约恢复、研究账号切换、定时钓鱼队列恢复及构建校验。v1.44.2——修复研究队列云同步「已完成研究复活」竞态——云端旧队列覆盖本地时，按游戏实时等级过滤掉目标已达成的条目（与 plan()/settleSubmitted 同口径，含正在研究任务 +1），比对时同口径过滤避免每次刷新误报覆盖。v1.44.1——toolbar「手动云同步」按钮改为与签到按钮同款青色发光样式（文字由「同步」改「手动云同步」）。v1.44.0——云同步新增市场「我的收藏」同步（localStorage.favorite 的 itemId 数组，归一化去重排序后入 payload；挂钩 Utils.setData 自动上传；云端覆盖前弹窗对比两端收藏数量由用户决定整份覆盖）+ toolbar 签到按钮旁新增「同步」按钮（仅上传本地到云端，不拉取）。v1.43.7——修复刷新时误报「云端已覆盖本地」——开关按脚本真实语义归一化比对（null 或 1 都=开、0=关），null 与 1 不再判为不同；研究按钮缺料红框内发光改呼吸动画。v1.43.6——研究队列按钮缺料提示——队首材料确实不足（复用研究队列已有的 researchStatus 判定）时，快捷按钮红边框 + 红色内发光、字保持黑色，title 补注「队首材料不足，等待补充」。v1.43.5——pull 绑定到游戏主界面顶栏 toolbar-container——进入游戏（含刷新、回退登录页后重新进入）时各发一次 GET，同一节点只拉一次、回退清空以允许再拉；服务端 GET/GET 与 PUT/PUT 各自 2 秒限流、两者互不干扰。v1.43.4——修复刷新不发 pull：从 document-idle 延后到主界面就绪后再拉。v1.43.3——云同步 uid 安全加固——覆盖/上传前实时校验当前游戏玩家 uid（pull 请求前后双闸、push 上传前后双闸、flush 检测账号切换丢弃旧状态），防止 A 回退登录页后 B 登录被 A 的云端配置串号覆盖。v1.43.2——云同步与脚本加载并行——4 个 init 立即执行不等网络，服务端不可达/挂起都不影响加载（单次请求 3 秒超时）；启动只 pull 不 push，拉取后与本地比对，一致不覆盖不通知，仅云端覆盖本地 / push 成功 / push 失败三类用通知栏反馈；回退登录页不 push、不 pull；未登录不同步、不等待 uid；设置页云同步开关，本地设置/研究队列/钓鱼预约变化时 2 秒节流自动上传；首次开启云端有数据则二选一，无数据静默启用；钓鱼预约新增 day 日期字段跨日不同步；队列条目去 submitted、本地租约不进 payload；明文 JSON + XOR/Base64 混淆传输。自动收菜按钮 60 秒往返进度 CSS keyframes 动画；研究队列（预留材料与自动结算）、自动接受任务/领奖、市场行情、采集/生产/烹饪详情优化、防呆设置、点金辅助、农业辅助（自动收菜+好友农场预览）、检查更新、定时钓鱼、炼金经验效率与越级计算等，详见脚本正文。
+// @version      1.61.0
+// @description  v1.61.0：新增强化建议，按市场行情和失败回升成本推荐追加材料与作弊模块，实时显示当前价格和达标期望。v1.60.4——设置页「显示自动兑换按钮」关闭时隐藏按钮并强制按钮 OFF（停用自动兑换）；打开后按钮显示为 OFF，可由按钮切换 ON/OFF。隐藏状态下即便云端残留 enabled 也按 OFF 处理并在同步应用时规范化。v1.60.3——自动兑换周期改为 600 秒（10 分钟）、进度覆盖改为与自动收菜同款两段循环（紫 rgba(168, 70, 240, 0.9) → 黄底重置）；OFF→ON 保留数量浮窗自动关闭改为 5 秒倒计时，确定按钮在左并显示「确定（X秒）」、取消按钮在右，输入框获得焦点或开始输入后停表（弹窗不自动聚焦）。v1.60.1——自动兑换按钮整合保留数量入口——移除独立「保留N」按钮，按钮由 OFF 切换到 ON 时弹出保留数量浮窗，浮窗关闭后才开始检查，按钮 ON 黄底、OFF 米灰底。v1.60.0——自动兑换（伪造的核心 → 匿名通行证）——队列进度条下方新增「自动兑换：ON/OFF」按钮：开启后每 60 秒检查一次，按 Data.shop 兑换条目（100 伪造的核心 → 1 匿名通行证）实时计算可兑换份数并复用游戏原生 buy_item 批量协议兑换，只兑换超过保留数量的部分。v1.59.9——新增开局静默提示——脚本注入后复用游戏原生顶栏通知展示「小助手已启用，防断流静默中，5秒后开始处理队列信息」，固定文案展示 5 秒、不做倒计时，等通知组件就绪后只显示一次。v1.59.8——新增开局发包闸门——进入游戏瞬间服务端按连接级限速、原生握手与回包连锁（auth/init_character_data/get_chat/research_info/get_loans）密集发包，脚本自动模块同时首轮最易撞线断连；现在脚本注入起 5 秒静默期内抑制研究/任务自动发包并复用游戏原生回包（不再重复查 research_info/init_character_data），收菜首轮错峰到 10 秒、钓鱼首轮错峰到 15 秒。v1.59.7——自动收菜收获发包基础间隔由 450ms 提升到 500ms——服务端新增连接级限速（短时间重复发包会断连），不同星球/同星球各农田的相邻收获请求统一按 500ms 串行发送，进一步降低断连风险。v1.59.6——自动收菜收到服务端「作物尚未成熟」（plant_not_ready）时自动刷新一次种植数据（plant_get_data）并短时暂停收菜，修复本地快照过期导致成熟误判、错误反复弹窗只能手动刷新页面的问题；5 秒刷新节流 + 8 秒冷却防止批量连错重复刷新。v1.59.5——研究项目旁的「开始研究/加入队列」与「加入研究队列」合并为一个按钮——游戏队列未满时点它直接走原生确认弹窗加入队列；队列已满时改为暂存到小助手队列，空出后自动补入。v1.59.4——适配游戏新增的原生研究队列——开研改用 research_queue_add 按游戏队列空位逐条补入（材料加入游戏队列时由游戏扣除，可在游戏内移出退材料），排队项与待确认项计入后续层级计费；到期先 research_status 推进队列再由 research_finish 一次结算 pending；研究队列不再受 100 项上限阻塞在开研环节。v1.59.3——自动收菜改为复用游戏原生「全部收获」批量协议——每个农田只发一条 plant_harvest（不传 plot_index），服务端一次收完该农田所有成熟地块并自动跳过锁定地块，从根源上避免逐地块请求触发 request_too_frequent 限速；多个农田仍串行间隔发送并保留限速退避。v1.59.2——自动收菜改串行队列间隔发送（450ms 起），命中限速后退避 15 秒并自适应加大间隔，5 分钟无触发自动恢复。v1.59.1——适配游戏 v1205 更新，服务端 error 对象回包摊平成可读文案；自动收菜补齐新版种植状态字段并兼容数组/对象地块，成熟判断按 mature_at/growth_progress 双口径；收获成果数量只累加有限数值。v1.59.0——采集/生产/烹饪/炼金共用经验效率、目标等级计算与快捷按钮组件，删除重复实现；满级隐藏计算模块与升级次数按钮，保留背包可执行次数按钮。v1.58.9——修复从物品菜单「库存核算」加入账本时未弹出原料提示浮窗——该入口与「选择物品」浮层统一提示直接生产原料并支持一键加入。v1.58.8——库存核算物品名复用游戏原生悬浮说明与点击菜单，三角独立热区扩大；单价浮窗中间按钮改「清空」——仅清单价数据、保留批次与预警；加入核算后浮窗提示直接生产原料并支持一键加入；云同步二选一改用游戏内浮窗替代系统弹窗。v1.58.7——生产回包 remove 按背包堆叠 ID 反查真实用料——替换食材/多倍行动不再误用配方原物品或把堆叠 ID 当物品 ID；记账时机与差额口径不变。v1.58.6——移植远端逐层补货计划——库存核算页新增「查看补货计划」，按双阈值汇总预警物品，递归展开配方并合并建议采购/计划生产/需自行获取数量。v1.58.5——修正手动价语义——仅生产成品手动录入的综合单价锁定，生产消耗批次的手动价参与上游价重算。v1.58.4——成品综合单价悬浮显示完整价格计算公式；预警浮窗拆为数值与当日峰值百分比双条件，均为 0 关闭。v1.58.3——生产成品改为一个队列一条批次，材料跨种类/跨批次成本合计后除以总产出得综合单价；旧拆分批次自动合并；缺报价与补录重算按队列生效。v1.58.2——库存核算新增清空数据按钮、移除物品无需二次确认；缺报价与补录重算支持历史批次（按同队列消耗反推来源）。v1.58.1——库存核算不再自动纳入新进仓库物品；生产成品按 FIFO 来源批次拆分单价，缺价显示「XX物品缺报价」并在补录后自动重算，手动录入价优先。v1.58.0——修复生产账本补记反复触发云同步（低优先级合并 + 相同内容不重复上传）；库存核算标签前置并修复物品详情跳转；展开斑马纹悬浮查看批次细节；物品列收窄一半、预警列后加删除按钮；队列按钮行新增库存提醒按钮。v1.57.0——新增库存核算页（成本核算页第二标签）——按「初始库存（仓库无货填0）+ 借贷流水」记账，批次明细逐列对齐、初始库存置顶、借/贷方向标注、预警列显示实时比例，市场分类筛选+搜索选物品，市场交易与历史记录标记式校验，流水保留最近200条并纳入云同步；物品菜单「库存成本」改为「库存核算」跳转。v1.56.0——修复部分成交收购单的库存成本——结算项自带 side/price，改为直接按结算项的求购单价核算（side=2 入库、item=1 金币找零排除），分批成交分别点领取各自按该批成交价入库加权，不再依赖订单列表。v1.55.0——挂单收购物品后库存成本不更新修复：挂单成交先进结算池、领取才入库，领取时按结算 order_id 从订单取真实成交价，入库回包按该价加权（本地有库存但未录成本时直接采用成交价）；移除挂单回包误清空暂存单价与 120 秒过期限制。v1.54.0——成本核算材料树复用游戏原生交互——悬浮材料名显示物品文字说明、点击弹出原生物品菜单（含查看辞典/兑换/库存成本）；成本核算清单与库存成本数据的写入纳入云同步标记（增改条目、录入/清空库存成本、市场买入加权后立即触发上传），不再依赖其他操作顺带上传。v1.53.0——成本核算卡片展开标题左侧加三角指示（展开后旋转）；市场详情只对生产/烹饪成品显示「精算」按钮；成本核算（侧栏入口+精算）改为独立设置开关并纳入云同步；烹饪/生产/采集列表优化、点金辅助、农业辅助五项合并为设置页「生产采集界面优化」一个开关。v1.52.0——库存成本输入限两位小数；小计括号差额为 +0 时不显示；成本核算清单与库存成本纳入云同步（整份覆盖、归一化比对）；云同步改为连续 3 条修改或停止修改 5 秒后上传，云端旧脚本无法本地覆盖的字段暂存并在上传时原样带回。v1.51.0——成本核算卡片改为「直接买入材料」「从基础原料制作」两个可展开块——前者仅列一层直接材料、含库存成本列与按出售/收购小计的括号差额（正数绿字、负数红字），后者列完整逐层树、无库存成本列与括号；展开状态跨重绘保留。v1.50.0——修复小计括号差额：中间产物自身录有库存成本时按它核算，不再误展开子节点显示 +0；成本核算页改为复用主脚本行情 API（含 v1.44.4 单物品强刷修复），缺报价材料恢复行情后自动重绘，不再另拉全量快照自造取数。v1.49.0——修复替换食材按钮尺寸（不再覆盖原生 .btn 字号/内边距）；「仓库成本」改名「库存成本」，录入浮窗改确定/清空/取消三按钮；悬停物品行情新增库存成本行；成本表用量并入材料列（x数字）、第二列改库存成本，最终小计括号显示市场小计−库存合计差额。v1.48.0——物品菜单新增彩色像素图标「仓库成本」（背包无该物品时隐藏，录入浮窗默认填左一价，确定保存、点外部关闭），市场买入后按库存与成交价加权更新本地成本；替换食材按钮与删除按钮等高；面包等战斗掉落物改标「战斗掉落」。v1.47.1——修复成本核算侧栏图标显示样式差异、精算按钮样式，选择浮层筛选点击消失与图标重叠（全部档不显示第二层），采集/掉落类食材误标「配方不可用」，替换食材改用游戏原生选择界面。v1.47.0——成本核算界面改炼金式两层筛选图标网格（全部/生产/烹饪各四分支）；侧栏入口换趋势图表图标；市场详情收藏旁新增「精算」按钮一键加入/剔除清单；成本核算支持烹饪配方与「食材重构」替代食材（研究 126 解锁后显示替换按钮）。v1.46.2——修复全量市场快照漏物品（如无卖单的松露意面）时误判「暂无市场行情」——缺底数先走单物品强刷确认，失败延时重试，快照到达后恢复同物品其他等级。v1.46.1——统一成本核算入口的侧栏文字样式，并换用表格图标。v1.46.0——成本核算支持自选清单与宽屏双列。v1.45.2——收紧成本表，材料用量与双侧报价分列对齐。v1.45.1——修复成本核算页展开长配方后无法滚动的问题。v1.45.0——新增奇点科技生产成本核算，可逐层展开至采集和梳毛原料。v1.44.3——修复云同步开关与预约恢复、研究账号切换、定时钓鱼队列恢复及构建校验。v1.44.2——修复研究队列云同步「已完成研究复活」竞态——云端旧队列覆盖本地时，按游戏实时等级过滤掉目标已达成的条目（与 plan()/settleSubmitted 同口径，含正在研究任务 +1），比对时同口径过滤避免每次刷新误报覆盖。v1.44.1——toolbar「手动云同步」按钮改为与签到按钮同款青色发光样式（文字由「同步」改「手动云同步」）。v1.44.0——云同步新增市场「我的收藏」同步（localStorage.favorite 的 itemId 数组，归一化去重排序后入 payload；挂钩 Utils.setData 自动上传；云端覆盖前弹窗对比两端收藏数量由用户决定整份覆盖）+ toolbar 签到按钮旁新增「同步」按钮（仅上传本地到云端，不拉取）。v1.43.7——修复刷新时误报「云端已覆盖本地」——开关按脚本真实语义归一化比对（null 或 1 都=开、0=关），null 与 1 不再判为不同；研究按钮缺料红框内发光改呼吸动画。v1.43.6——研究队列按钮缺料提示——队首材料确实不足（复用研究队列已有的 researchStatus 判定）时，快捷按钮红边框 + 红色内发光、字保持黑色，title 补注「队首材料不足，等待补充」。v1.43.5——pull 绑定到游戏主界面顶栏 toolbar-container——进入游戏（含刷新、回退登录页后重新进入）时各发一次 GET，同一节点只拉一次、回退清空以允许再拉；服务端 GET/GET 与 PUT/PUT 各自 2 秒限流、两者互不干扰。v1.43.4——修复刷新不发 pull：从 document-idle 延后到主界面就绪后再拉。v1.43.3——云同步 uid 安全加固——覆盖/上传前实时校验当前游戏玩家 uid（pull 请求前后双闸、push 上传前后双闸、flush 检测账号切换丢弃旧状态），防止 A 回退登录页后 B 登录被 A 的云端配置串号覆盖。v1.43.2——云同步与脚本加载并行——4 个 init 立即执行不等网络，服务端不可达/挂起都不影响加载（单次请求 3 秒超时）；启动只 pull 不 push，拉取后与本地比对，一致不覆盖不通知，仅云端覆盖本地 / push 成功 / push 失败三类用通知栏反馈；回退登录页不 push、不 pull；未登录不同步、不等待 uid；设置页云同步开关，本地设置/研究队列/钓鱼预约变化时 2 秒节流自动上传；首次开启云端有数据则二选一，无数据静默启用；钓鱼预约新增 day 日期字段跨日不同步；队列条目去 submitted、本地租约不进 payload；明文 JSON + XOR/Base64 混淆传输。自动收菜按钮 60 秒往返进度 CSS keyframes 动画；研究队列（预留材料与自动结算）、自动接受任务/领奖、市场行情、采集/生产/烹饪详情优化、防呆设置、点金辅助、农业辅助（自动收菜+好友农场预览）、检查更新、定时钓鱼、炼金经验效率与越级计算等，详见脚本正文。
 // @author       一心不乱
 // @match        https://nekoidle.com/*
 // @match        https://nekoidle.net/*
@@ -32,6 +32,8 @@
         const LS_KEY = 'nek_assistant_enabled';           // 总开关
         const LS_CALC_KEY = 'nek_assistant_calc_enabled'; // 推算升级次数开关
         const LS_MARKET_KEY = 'nek_assistant_market_enabled'; // 市场行情开关
+        const LS_UPGRADE_ADVICE_KEY = 'nek_assistant_upgrade_advice_enabled';
+        const LS_UPGRADE_MODULE_PRICE_KEY = 'nek_assistant_upgrade_module_price_enabled';
         const LS_COST_KEY = 'nek_assistant_cost_enabled'; // 成本核算（侧栏入口 + 市场精算按钮）总开关
         const LS_COOK_KEY = 'nek_assistant_cook_enabled'; // 烹饪列表优化开关
         const LS_PROD_KEY = 'nek_assistant_prod_enabled'; // 生产列表优化开关
@@ -61,6 +63,19 @@
             try { localStorage.setItem(LS_MARKET_KEY, v ? '1' : '0'); } catch (e) { /* 忽略 */ }
         
             cloudMark();};
+        const isUpgradeAdviceEnabled = () => {
+            try { return localStorage.getItem(LS_UPGRADE_ADVICE_KEY) !== '0'; } catch (e) { return true; }
+        };
+        const setUpgradeAdviceEnabled = v => {
+            try { localStorage.setItem(LS_UPGRADE_ADVICE_KEY, v ? '1' : '0'); } catch (e) { /* 忽略 */ }
+            cloudMark();
+        };
+        const isUpgradeModulePriceEnabled = () => {
+            try { return localStorage.getItem(LS_UPGRADE_MODULE_PRICE_KEY) === '1'; } catch (e) { return false; }
+        };
+        const setUpgradeModulePriceEnabled = v => {
+            try { localStorage.setItem(LS_UPGRADE_MODULE_PRICE_KEY, v ? '1' : '0'); } catch (e) { /* 忽略 */ }
+        };
         const isCostEnabled = () => {
             try { return localStorage.getItem(LS_COST_KEY) !== '0'; } catch (e) { return true; }
         };
@@ -7331,6 +7346,377 @@
             }
             return { init, decorate, core, snapshotActions, stockShortages };
         }
+
+        const NEK_UPGRADE_MODULE = 1311;
+
+        function calculateNekUpgradeAdvice({ game, data, item, level, tier, useModule, includeModulePrice, getPrice, now = Date.now() }) {
+            const def = item.item;
+            const config = game.getItemUpgradeConfig(def);
+            const itemId = Number(def.id);
+            const baseId = Number(config?.item) || itemId;
+            const baseQuantity = Number(config?.item) > 0 ? config.quantity : 1;
+            const grade = game.getUpgradeGrade(def);
+            const extra = (itemId === 104 ? 2 : 0) +
+                (game.event?.[1]?.end_time > now / 1000 ? Number(game.getEvent(1)?.effectValue) || 0 : 0) +
+                (game.isPremium() ? 1 : 0);
+
+            function options(current, fallbackCosts) {
+                const rules = data.upgrade[current + 1];
+                const maxTier = Math.max(0, Math.floor((75 - rules.rate) / 5));
+                const result = [];
+                for (let t = 0; t <= maxTier; t++) {
+                    const rate = Math.min(100, (t ? Math.min(75, rules.rate + 5 * t) : rules.rate) + extra);
+                    const additional = t ? game.getUpgradeMaterials(def, t) : [];
+                    if (t && !additional.length && !(current === level && t === tier)) continue;
+                    const materials = new Map([
+                        [baseId, baseQuantity],
+                        [1, itemId === 104 ? 1 : game.upgradeGetGold(grade, current + 1)]
+                    ]);
+                    for (const material of additional) {
+                        const qty = config?.ratio < 100
+                            ? Math.max(t, Math.floor(material.value * config.ratio / 100))
+                            : Number(material.value);
+                        const id = Number(material.item);
+                        materials.set(id, (materials.get(id) || 0) + qty);
+                    }
+                    const compareModule = (rules.down > 1 && rate < 100) || (current === level && t === tier && useModule);
+                    for (const mod of compareModule ? [false, true] : [false]) {
+                        const recipe = new Map(materials);
+                        if (mod) recipe.set(NEK_UPGRADE_MODULE, 1);
+                        let cost = 0;
+                        let estimated = false;
+                        const missing = [];
+                        const shortages = [];
+                        const components = [];
+                        for (const [id, quantity] of recipe) {
+                            if (!quantity) continue;
+                            const name = data.items[id]?.name || String(id);
+                            const excluded = id === NEK_UPGRADE_MODULE && !includeModulePrice;
+                            const price = excluded ? { unit: 0, estimated: false } : getPrice(id);
+                            if (price) {
+                                cost += price.unit * quantity;
+                                estimated ||= price.estimated;
+                                components.push({ id, name, quantity, unit: price.unit, estimated: price.estimated, excluded });
+                            } else {
+                                missing.push(name);
+                            }
+                            if (current === level) {
+                                const reserved = id === itemId && current === 0 && !item.extra ? 1 : 0;
+                                const shortage = quantity - Math.max(0, game.getItemQuantity(id, 0, id !== NEK_UPGRADE_MODULE) - reserved);
+                                if (shortage > 0) shortages.push({ name, quantity: shortage });
+                            }
+                        }
+                        const fail = Math.max(0, current - (mod ? Math.min(rules.down, 1) : rules.down));
+                        const recovery = rate === 100 || fail === current ? 0 : fallbackCosts[current] - fallbackCosts[fail];
+                        const expected = missing.length || !(rate > 0) || !Number.isFinite(recovery) ? null
+                            : (cost + (1 - rate / 100) * recovery) / (rate / 100);
+                        result.push({ tier: t, mod, rate, fail, cost, recovery, expected, missing, estimated, shortages, components, valid: !t || !!additional.length });
+                    }
+                }
+                return result;
+            }
+
+            // 每级的最小期望成本含失败后的回升和重试。已计算的低等级成本供后续等级复用。
+            const cumulative = [0];
+            const previousBest = [];
+            const unknown = new Set();
+            let currentOptions = [];
+            for (let state = 0; state <= level; state++) {
+                const candidates = options(state, cumulative);
+                for (const candidate of candidates) {
+                    if (!candidate.valid || (candidate.mod && (data.upgrade[state + 1].down <= 1 || candidate.rate === 100))) continue;
+                    for (const name of candidate.missing) unknown.add(name);
+                }
+                const best = candidates.filter(option => option.valid && option.expected != null)
+                    .sort((a, b) => a.expected - b.expected || Number(a.mod) - Number(b.mod) || a.tier - b.tier)[0];
+                if (state === level) currentOptions = candidates;
+                else {
+                    previousBest.push(best);
+                    cumulative.push(best ? cumulative[state] + best.expected : Infinity);
+                }
+            }
+            const ranked = currentOptions.filter(option => option.valid && option.expected != null)
+                .sort((a, b) => a.expected - b.expected || Number(a.mod) - Number(b.mod) || a.tier - b.tier);
+            const selected = currentOptions.find(option => option.tier === tier && option.mod === useModule);
+            return {
+                best: ranked[0],
+                available: ranked.find(option => !option.shortages.length),
+                selected,
+                recoverySteps: selected ? previousBest.slice(selected.fail, level) : [],
+                unknown: [...unknown]
+            };
+        }
+
+        function createNekUpgradeAdvice(env) {
+            const { document, window, enabled, marketEnabled, includeModulePrice, setIncludeModulePrice, ui } = env;
+            const cardClass = 'nek-upgrade-advice';
+            const frameClass = 'nek-upgrade-advice-frame';
+            const duration = 60000;
+            const format = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
+            const money = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+            const prices = new Map();
+            let bulkAt = -Infinity;
+            let bulkPending = false;
+            let pendingRefresh = false;
+
+            function refreshBulk(market) {
+                const now = performance.now();
+                if (now - bulkAt < duration) return;
+                bulkAt = now;
+                bulkPending = true;
+                const settled = () => {
+                    bulkPending = false;
+                    scheduleRender();
+                };
+                Promise.resolve().then(() => market.ensureBulk()).then(settled, settled);
+            }
+
+            function getPrice(market, id) {
+                if (id === 1) return { unit: 1, estimated: false };
+                const now = performance.now();
+                const cached = prices.get(id);
+                if (cached && now < cached.next) return cached.price;
+                // 全量刷新期间继续显示已有行情。行情缓存为空时等全量返回，再补查缺失物品。
+                if (bulkPending && (cached || !env.game()?.marketCacheData?.get(id)?.levels?.[0])) {
+                    return cached?.price || null;
+                }
+                const quote = market.quote(id, 0);
+                const ask = Number(quote?.sell_price);
+                const last = Number(quote?.last_price);
+                const price = ask > 0 && Number.isFinite(ask) ? { unit: ask, estimated: false }
+                    : last > 0 && Number.isFinite(last) ? { unit: last, estimated: true } : null;
+                prices.set(id, { price, next: now + (quote ? duration : 15000) });
+                return price;
+            }
+
+            function releaseTips(container) {
+                container.querySelectorAll('[data-advice-price]').forEach(row => row._tooltipCleanup?.());
+            }
+
+            function removeCard(frame) {
+                releaseTips(frame);
+                const details = frame.querySelector(':scope > .upgrade-detailed:not(.' + cardClass + ')');
+                if (details) frame.before(details);
+                frame.remove();
+            }
+
+            function showCard(info, headline, metrics = [], message = '', recommendation = '') {
+                let node = info.querySelector('.' + cardClass);
+                if (!node) {
+                    node = document.createElement('aside');
+                    node.className = 'upgrade-detailed ' + cardClass;
+                    node.style.cssText = 'box-sizing:border-box;text-align:start;font-size:14px;overflow-wrap:anywhere';
+                    node.setAttribute('aria-label', '强化建议');
+                    node.innerHTML = '<div data-advice-header style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;' +
+                        'padding:8px;border-bottom:2px solid rgba(var(--r),var(--g),var(--b),.5)">' +
+                        '<strong data-advice-title></strong>' +
+                        '<label class="slider-container" style="display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;cursor:pointer">' +
+                        '<span>计入作弊模块价格</span><span class="toggle-switch">' +
+                        '<input type="checkbox" data-module-price><span class="toggle-slider"></span>' +
+                        '</span></label></div><div data-advice-recommendation style="padding:8px 8px 0;font-weight:600" hidden></div>' +
+                        '<div data-advice-content style="padding:4px 8px 8px"></div>';
+                    node.querySelector('[data-module-price]').addEventListener('change', event => {
+                        setIncludeModulePrice(event.currentTarget.checked);
+                        decorate();
+                    });
+                    const frame = document.createElement('div');
+                    frame.className = frameClass;
+                    frame.style.cssText = 'display:grid;gap:12px';
+                    const details = info.querySelector(':scope > .upgrade-detailed');
+                    if (details) {
+                        details.before(frame);
+                        frame.append(details);
+                        node.style.contain = 'inline-size';
+                    } else {
+                        info.append(frame);
+                        node.style.width = 'min(324px,calc(100vw - 24px))';
+                    }
+                    frame.append(node);
+                }
+                node.querySelector('[data-module-price]').checked = includeModulePrice();
+                const heading = node.querySelector('[data-advice-title]');
+                if (heading.textContent !== headline) heading.textContent = headline;
+                const advice = node.querySelector('[data-advice-recommendation]');
+                if (advice.textContent !== recommendation) advice.textContent = recommendation;
+                if (advice.hidden === Boolean(recommendation)) advice.hidden = !recommendation;
+                const content = node.querySelector('[data-advice-content]');
+                if (message) {
+                    releaseTips(content);
+                    if (content.textContent !== message) content.textContent = message;
+                    return;
+                }
+                if (!content.children.length && content.textContent) content.textContent = '';
+                for (const metric of metrics) {
+                    const current = content.querySelector('[data-advice-price="' + metric.key + '"]');
+                    const signature = JSON.stringify(metric);
+                    if (current?.dataset.priceDetails === signature) continue;
+                    const row = document.createElement('div');
+                    row.dataset.advicePrice = metric.key;
+                    row.dataset.priceDetails = signature;
+                    row.className = 'alchemy-detail-item';
+                    row.style.cssText = 'justify-content:space-between;cursor:help';
+                    row.tabIndex = 0;
+                    const label = document.createElement('span');
+                    label.textContent = metric.label;
+                    const value = document.createElement('span');
+                    value.className = 'alchemy-detail-container-value';
+                    value.style.whiteSpace = 'nowrap';
+                    value.textContent = metric.value;
+                    row.append(label, value);
+                    if (current) {
+                        current._tooltipCleanup?.();
+                        current.replaceWith(row);
+                    } else {
+                        content.append(row);
+                    }
+                    const tip = document.createElement('div');
+                    tip.style.cssText = 'max-width:360px;white-space:normal;overflow-wrap:anywhere';
+                    for (const line of metric.lines) {
+                        const text = document.createElement('div');
+                        text.textContent = line;
+                        tip.append(text);
+                    }
+                    ui().bindTooltip(row, { name: metric.label, text: tip.outerHTML });
+                    row.addEventListener('focus', () => row.dispatchEvent(new MouseEvent('mouseenter')));
+                    row.addEventListener('blur', () => row.dispatchEvent(new MouseEvent('mouseleave')));
+                    if (row.matches(':hover')) row.dispatchEvent(new MouseEvent('mouseenter'));
+                }
+            }
+
+            function decorate() {
+                const panel = document.querySelector('.upgrade-page .upgrade-tab-panel');
+                const info = panel?.querySelector('.upgrade-info');
+                const selector = panel?.querySelector('.upgrade-selector .item');
+                const selection = selector?._itemTooltipState;
+                const item = selection?.param?.item;
+                const def = selection?.itemDef;
+                if (!info || panel.style.display === 'none' ||
+                    !enabled()) {
+                    const card = info?.querySelector('.' + cardClass);
+                    if (card) removeCard(card.parentElement);
+                    return;
+                }
+                if (!selector) {
+                    showCard(info, '强化建议', [], '选择装备后查看成本测算。');
+                    return;
+                }
+                const game = env.game();
+                const data = env.data();
+                if (!item || !def || !game || !data?.upgrade || typeof ui()?.bindTooltip !== 'function') return;
+                const level = Number(info.querySelector('.upgrade-info-level .current')?.textContent);
+                if (!Number.isInteger(level) || level < 0 || Number(item.enhancement) !== level) return;
+                if (level >= data.upgrade.length - 1) {
+                    showCard(info, '强化建议', [], '已达到最高强化等级。');
+                    return;
+                }
+                const market = window.__NEK_MARKET__;
+                if (!market || !marketEnabled()) {
+                    showCard(info, '强化建议', [], '开启小助手的「自动获取展示市场行情」后可计算材料成本。');
+                    return;
+                }
+                refreshBulk(market);
+                const tier = Number(info.querySelector('.tier-range')?.value) || 0;
+                const useModule = Number(info.querySelector('.upgrade-options .item-selector .item')?._itemTooltipState?.itemDef?.id) === NEK_UPGRADE_MODULE;
+                const { best, available, selected, unknown, recoverySteps } =
+                    calculateNekUpgradeAdvice({
+                        game, data, item: { ...item, item: def }, level, tier, useModule,
+                        includeModulePrice: includeModulePrice(), getPrice: id => getPrice(market, id)
+                    });
+                const heading = '强化建议 · +' + level + ' → +' + (level + 1);
+                const label = option => (option.mod ? '加作弊模块' : '不加作弊模块') + ' · ' +
+                    (option.tier ? '追加 ' + option.tier + ' 档' : '不追加材料');
+                const cash = amount => money.format(amount) + ' 喵点';
+
+                function priceDetails(option) {
+                    if (!option) return ['等待材料行情，暂无法计算。'];
+                    const lines = [label(option)];
+                    for (const component of option.components) {
+                        if (component.excluded) {
+                            lines.push(component.name + ' ×' + format.format(component.quantity) + '，价格未计入。');
+                        } else if (component.id === 1) {
+                            lines.push('喵点费用 ' + cash(component.quantity));
+                        } else {
+                            lines.push(component.name + ' ' + format.format(component.quantity) + ' × ' + money.format(component.unit) +
+                                ' = ' + cash(component.quantity * component.unit) + (component.estimated ? '（最近成交）' : ''));
+                        }
+                    }
+                    if (option.missing.length) lines.push('缺报价 ' + option.missing.join('、') + '。');
+                    else lines.push('合计 ' + cash(option.cost));
+                    if (option.shortages.length) lines.push('本次缺少 ' + option.shortages.map(({ name, quantity }) => name + ' ×' + format.format(quantity)).join('、') + '。');
+                    return lines;
+                }
+
+                const recommendationNotes = [];
+                if (unknown.length) recommendationNotes.push('仅比较已报价方案。缺报价 ' + unknown.join('、') + '。');
+                if (best?.shortages.length && available) {
+                    recommendationNotes.push('现有库存可选 ' + label(available) + '，达标期望 ' + cash(available.expected) + '。');
+                }
+                const expectedLines = [];
+                if (selected?.expected != null) {
+                    expectedLines.push(label(selected));
+                    if (selected.recovery > 0) {
+                        const terms = recoverySteps.map((step, index) => '升到 +' + (selected.fail + index + 1) +
+                            ' 的期望 ' + money.format(step.expected));
+                        expectedLines.push('回升成本 = ' + terms.join(' + ') + ' = ' + cash(selected.recovery));
+                    } else {
+                        expectedLines.push('回升成本 = 0 喵点');
+                    }
+                    const p = selected.rate / 100;
+                    const factor = value => Number(value.toFixed(6)).toString();
+                    expectedLines.push('（当前价格 + 失败概率 × 回升成本）÷ 成功概率');
+                    expectedLines.push('(' + money.format(selected.cost) + ' + ' + factor(1 - p) + ' × ' +
+                        money.format(selected.recovery) + ') ÷ ' + factor(p) + ' ≈ ' + cash(selected.expected));
+                    if (selected.estimated || recoverySteps.some(step => step?.estimated)) {
+                        expectedLines.push('部分材料按最近成交价估算。');
+                    }
+                    if (selected.recovery > 0 && unknown.length) {
+                        expectedLines.push('回升成本根据已有报价估算。缺报价 ' + unknown.join('、') + '。');
+                    }
+                } else {
+                    expectedLines.push('当前方案缺少测算所需的数据。');
+                    const missing = selected?.missing.length ? selected.missing : unknown;
+                    if (missing.length) expectedLines.push('缺报价 ' + missing.join('、') + '。');
+                }
+                const recommendation = best ? (unknown.length ? '已报价方案中最省 · ' : '建议 · ') + label(best) : '';
+                showCard(info, heading, [
+                    { key: 'recommended', label: '推荐价格', value: best ? cash(best.cost) : '—',
+                        lines: [...priceDetails(best), ...recommendationNotes] },
+                    { key: 'current', label: '当前价格', value: selected && !selected.missing.length ? cash(selected.cost) : '—',
+                        lines: priceDetails(selected) },
+                    { key: 'expected', label: '达标期望', value: selected?.expected != null ? cash(selected.expected) : '—',
+                        lines: expectedLines }
+                ], '', recommendation);
+            }
+
+            function scheduleRender() {
+                if (pendingRefresh) return;
+                pendingRefresh = true;
+                queueMicrotask(() => {
+                    pendingRefresh = false;
+                    decorate();
+                });
+            }
+
+            function onQuote(event) {
+                const id = Number(event.detail?.id);
+                if (id) prices.delete(id);
+                else prices.clear();
+                scheduleRender();
+            }
+
+            function onInput(event) {
+                if (event.target.matches('.upgrade-info .tier-range')) decorate();
+            }
+
+            document.addEventListener('input', onInput);
+            document.addEventListener('click', event => {
+                if (event.target.closest('.upgrade-page .upgrade-tabs .page-tab-item')) scheduleRender();
+            });
+            document.addEventListener('nek-market-quote-updated', onQuote);
+            // 行情刷新仅在强化页已选装备且建议开启时发生。
+            window.setInterval(decorate, 15000);
+            return { decorate };
+        }
         const nekEnhancements = createNekEnhancements({
             game: () => typeof game !== 'undefined' ? game : null,
             ui: () => typeof UI !== 'undefined' ? UI : null,
@@ -7343,6 +7729,14 @@
             // low=账本自动补记：静默写入 + 合并到较长窗口后的一次上传，避免连续生产刷屏。
             cloudMarkLow: () => { try { cloud.markDirty(true); } catch (e) { /* 忽略 */ } },
             storage: { getItem: k => localStorage.getItem(k), setItem: (k, v, silent) => { localStorage.setItem(k, v); if (!silent && ((k.indexOf('nek_enhancements_v1:') === 0 && k.indexOf(':lease') === -1) || k.indexOf('nek_cost_items_v1:') === 0 || k.indexOf('nek_warehouse_cost_v1:') === 0 || k.indexOf('nek_inventory_ledger_v1:') === 0 || k === 'nek_stock_buffer_percentage')) cloudMark(); }, removeItem: k => localStorage.removeItem(k) }
+        });
+        const upgradeAdvice = createNekUpgradeAdvice({
+            game: () => typeof game !== 'undefined' ? game : null,
+            ui: () => typeof UI !== 'undefined' ? UI : null,
+            data: () => typeof Data !== 'undefined' ? Data : null,
+            enabled: () => isEnabled() && isUpgradeAdviceEnabled(),
+            marketEnabled: isMarketEnabled, includeModulePrice: isUpgradeModulePriceEnabled,
+            setIncludeModulePrice: setUpgradeModulePriceEnabled, document, window
         });
         // NEK_ENHANCEMENTS_END
 
@@ -7362,6 +7756,7 @@
             applyProdClass();
             applyPickClass();
             applyEffMarkState();
+            upgradeAdvice.decorate();
         }
 
         // ---------------- 自动收菜（原独立脚本「猫娘自动收菜 v2.3.0」并入，全后台化） ----------------
@@ -8933,6 +9328,16 @@
                         '</label>' +
                     '</div>' +
                     '<div class="setting-item">' +
+                        '<div class="setting-name">强化建议</div>' +
+                        '<div class="setting-input"></div>' +
+                        '<label class="slider-container">' +
+                            '<div class="toggle-switch">' +
+                                '<input type="checkbox" class="nek-assist-upgrade-advice-toggle" aria-label="强化建议">' +
+                                '<span class="toggle-slider"></span>' +
+                            '</div>' +
+                        '</label>' +
+                    '</div>' +
+                    '<div class="setting-item">' +
                         '<div class="setting-name" title="成本核算侧栏入口与市场商品详情「精算」按钮的总开关；关闭后两处入口均隐藏">成本核算</div>' +
                         '<div class="setting-input"></div>' +
                         '<label class="slider-container">' +
@@ -9034,6 +9439,7 @@
             const calc = section.querySelector('.nek-assist-calc-toggle');
             const market = section.querySelector('.nek-assist-market-toggle');
             const cost = section.querySelector('.nek-assist-cost-toggle');
+            const upgrade = section.querySelector('.nek-assist-upgrade-advice-toggle');
             const uiopt = section.querySelector('.nek-assist-uiopt-toggle');
             const effmark = section.querySelector('.nek-assist-effmark-toggle');
             const foolproof = section.querySelector('.nek-assist-foolproof-toggle');
@@ -9046,6 +9452,7 @@
             calc.checked = isCalcEnabled();
             market.checked = isMarketEnabled();
             if (cost) cost.checked = isCostEnabled();
+            if (upgrade) upgrade.checked = isUpgradeAdviceEnabled();
             if (uiopt) uiopt.checked = isUiOptEnabled();
             if (effmark) effmark.checked = isEffMarkEnabled();
             if (foolproof) foolproof.checked = isFoolproofEnabled();
@@ -9068,6 +9475,10 @@
             market.addEventListener('change', function () {
                 setMarketEnabled(market.checked);
                 applyEnabledState();
+            });
+            if (upgrade) upgrade.addEventListener('change', function () {
+                setUpgradeAdviceEnabled(upgrade.checked);
+                upgradeAdvice.decorate();
             });
             if (cost) cost.addEventListener('change', function () {
                 setCostEnabled(cost.checked);
@@ -9124,6 +9535,7 @@
             const calc = section.querySelector('.nek-assist-calc-toggle');
             const market = section.querySelector('.nek-assist-market-toggle');
             const cost = section.querySelector('.nek-assist-cost-toggle');
+            const upgrade = section.querySelector('.nek-assist-upgrade-advice-toggle');
             const uiopt = section.querySelector('.nek-assist-uiopt-toggle');
             const effmark = section.querySelector('.nek-assist-effmark-toggle');
             const foolproof = section.querySelector('.nek-assist-foolproof-toggle');
@@ -9133,6 +9545,7 @@
             if (calc.checked !== isCalcEnabled()) calc.checked = isCalcEnabled();
             if (market.checked !== isMarketEnabled()) market.checked = isMarketEnabled();
             if (cost && cost.checked !== isCostEnabled()) cost.checked = isCostEnabled();
+            if (upgrade && upgrade.checked !== isUpgradeAdviceEnabled()) upgrade.checked = isUpgradeAdviceEnabled();
             if (uiopt && uiopt.checked !== isUiOptEnabled()) uiopt.checked = isUiOptEnabled();
             if (effmark && effmark.checked !== isEffMarkEnabled()) effmark.checked = isEffMarkEnabled();
             if (foolproof && foolproof.checked !== isFoolproofEnabled()) foolproof.checked = isFoolproofEnabled();
@@ -9153,7 +9566,7 @@
         // ---------------- 自动检查更新（GitHub raw 头部 @version 对比） ----------------
         // 注意：发布新版本时需同步修改 CURRENT_VERSION（与头部 @version 保持一致）。
         // 页面上下文无 GM_info（@grant none 且经 <script> 注入），只能内置当前版本号。
-        const CURRENT_VERSION = '1.60.4';
+        const CURRENT_VERSION = '1.61.0';
         const LS_UPD_KEY = 'nek_update_check_enabled';        // 检查更新开关，默认开
         const LS_UPD_REMIND = 'nek_update_remind_last';       // 上次提醒时间戳（提醒节流）
         const UPD_REMIND_INTERVAL = 60 * 60 * 1000;           // 提醒节流：距上次提醒超过 60 分钟才再次提醒
@@ -9231,6 +9644,7 @@
                     function () { decorateAlchemy(); },            // 炼金界面：经验效率 + 升级次数计算 + 快捷填入
                     function () { ensureSettingItem(); },
                     function () { decorateMarketMarkers(); },
+                    function () { upgradeAdvice.decorate(); },
                     function () { nekEnhancements.decorate(); }
                 ];
                 steps.forEach(function (fn) {
@@ -10021,6 +10435,7 @@
         const CLOUD_SETTING_KEYS = {
             assistant: 'nek_assistant_enabled', calc: 'nek_assistant_calc_enabled',
             market: 'nek_assistant_market_enabled', cost: 'nek_assistant_cost_enabled',
+            upgradeAdvice: LS_UPGRADE_ADVICE_KEY,
             cook: 'nek_assistant_cook_enabled',
             prod: 'nek_assistant_prod_enabled', pick: 'nek_assistant_pick_enabled',
             effmark: 'nek_assistant_effmark_enabled', foolproof: 'nek_assistant_foolproof_enabled',
@@ -10420,6 +10835,9 @@
                 if (!Object.hasOwn(probe.settings || {}, 'exchange')) {
                     probe.settings = { ...probe.settings, exchange: local.settings.exchange };
                 }
+                if (!Object.hasOwn(probe.settings || {}, 'upgradeAdvice') && Object.hasOwn(local.settings || {}, 'upgradeAdvice')) {
+                    probe.settings = { ...probe.settings, upgradeAdvice: local.settings.upgradeAdvice };
+                }
                 if (!Object.hasOwn(probe.settings || {}, 'exchangeButton')) {
                     probe.settings = { ...probe.settings, exchangeButton: local.settings.exchangeButton };
                 }
@@ -10510,6 +10928,7 @@
             }
             // 较旧脚本无法本地覆盖的字段暂存，上传时原样带回，避免跨版本同步丢数据。
             cloudStageUnknown(p, uid);
+            if (Object.hasOwn(p.settings, 'upgradeAdvice')) scheduleDecorate();
             // 应用云端后本地即与云端一致：记下签名，防止事件回调里的重写立刻把同一份数据推回去。
             try { cloud.lastBodySig = JSON.stringify(cloudPayloadBody(cloudBuildPayload(String(uid)))); } catch (e) { /* 忽略 */ }
         }
