@@ -2623,17 +2623,22 @@
         // 单物品过期时经 game.getMarketCache(id) 按需强制刷新（clearMarketCache + getMarketCache）。
         const MK_DWELL = 500;        // 悬停/打开超过 0.5s 才取数
         const MK_CACHE_TTL = 60000;  // 行情缓存 60s（沿用原设定）：过期后全量重拉 / 单物品强制刷新
-        const mkCache = new Map();        // key("id:enh") -> { lv, at }  lv=快照 levels[enh]，at=数据应用时间
-        const mkItemInFlight = new Map(); // key -> Promise，单物品强制刷新去重
-        const mkItemLastTry = new Map();  // key -> 上次强制刷新发起时间（失败重试节流 5s）
+        const MK_ITEM_INTERVAL = 2000;
+        const mkCache = new Map();        // "id:enh" -> { lv, at }
+        const mkConfirmedLevels = new Map(); // id -> 单品接口已确认有行情的等级
+        const mkItemQueue = new Map();    // id -> Map<强化等级, 失败后是否重试>
+        const mkItemInFlight = new Map(); // 在途请求可继续合并同物品的其他等级
+        const mkItemLastTry = new Map();  // id -> 上次发送时间（同物品重试节流 5s）
         const mkNextTimers = new Map();   // key -> interval，「下次刷新」每秒倒计时
         const mkRetryTimers = new Map();  // key -> timeout，缺快照时单物品强刷失败后的重试
+        let mkItemTimer = null;
+        let mkNextItemAt = 0;
         let mkBulkAt = 0;                 // 上次全量获取成功时间
         let mkBulkInFlight = null;
 
         const MK_WAITING = '获取市场数据中……';
         const MK_FAILED = '市场数据获取失败';
-        const MK_NODATA = '暂无市场行情';   // 全量快照确认无该物品/强化等级数据时终止等待
+        const MK_NODATA = '暂无市场行情';
 
         // 全量获取：页面首次加载 & 缓存过期时触发（一次请求覆盖全部可交易物品）
         function mkEnsureBulk() {
@@ -2654,12 +2659,23 @@
             return pending;
         }
 
-        // 读取全量缓存中某物品某强化等级的条目
+        function mkMissingLevel(id, enh) {
+            return mkConfirmedLevels.get(id)?.has(enh) === false;
+        }
+
+        // 读取游戏缓存。后续快照出现报价时，解除对应等级的无行情状态。
         function mkLevelOf(id, enh) {
+            id = Number(id);
+            enh = Number(enh) || 0;
             try {
-                const s = game.marketCacheData.get(Number(id));
-                if (!s || !Array.isArray(s.levels) || !s.levels[enh]) return null;
-                return s.levels[enh];
+                const s = game.marketCacheData.get(id);
+                const lv = Array.isArray(s?.levels) ? s.levels[enh] : null;
+                if (!lv) return null;
+                if (mkMissingLevel(id, enh)) {
+                    mkConfirmedLevels.get(id).add(enh);
+                    mkCache.set(id + ':' + enh, { lv, at: Date.now() });
+                }
+                return lv;
             } catch (e) { return null; }
         }
 
@@ -2676,70 +2692,95 @@
             } catch (e) { return null; }
         }
 
-        // 全量快照中是否缺少该物品/强化等级。注意：全量接口会漏物品，
-        // 命中此分支只代表「底数缺失」，不等于服务端确实无行情，须经单物品强刷确认。
-        function mkNoData(id, enh) {
-            try {
-                const s = game.marketCacheData && game.marketCacheData.get(Number(id));
-                if (!s) return true;
-                return !(Array.isArray(s.levels) && s.levels[enh]);
-            } catch (e) { return false; }
+        // 单品接口一次返回同物品的所有等级，按物品合并等待和在途请求。
+        function mkForceItem(id, enh, retryOnFailure = false) {
+            if (!isEnabled() || !isMarketEnabled()) return;
+            if (typeof game === 'undefined' || typeof game.getMarketCache !== 'function') return;
+            id = Number(id);
+            if (!Number.isSafeInteger(id) || id <= 0 || mkMissingLevel(id, enh)) return;
+            const pending = mkItemInFlight.get(id) || mkItemQueue.get(id);
+            if (pending) {
+                pending.set(enh, retryOnFailure || pending.get(enh));
+                return;
+            }
+            if (performance.now() - (mkItemLastTry.get(id) ?? -Infinity) < 5000) return;
+            mkItemQueue.set(id, new Map([[enh, retryOnFailure]]));
+            mkPumpItems();
         }
 
-        // 将某 key 的全部标记置为「暂无行情」。不写入 mkCache：后续全量重拉若数据出现，
-        // mkEnsureBulk 到达后会重新走 mkRefreshEl 自动恢复
-        function mkMarkNoData(key) {
-            document.querySelectorAll('.nek-market[data-nek-key="' + key + '"]').forEach(function (el) {
-                el.textContent = MK_NODATA;
-                el.dataset.state = 'fail';
+        function mkPumpItems() {
+            if (mkItemTimer !== null || !mkItemQueue.size) return;
+            if (!isEnabled() || !isMarketEnabled()) {
+                mkItemQueue.clear();
+                return;
+            }
+            const wait = mkNextItemAt - performance.now();
+            if (wait > 0) {
+                mkItemTimer = setTimeout(function () {
+                    mkItemTimer = null;
+                    mkPumpItems();
+                }, Math.ceil(wait));
+                return;
+            }
+            for (const [id, levels] of mkItemQueue) {
+                mkItemQueue.delete(id);
+                for (const [enh, retryOnFailure] of levels) {
+                    const cached = mkCache.get(id + ':' + enh);
+                    if (mkMissingLevel(id, enh) || (cached && Date.now() - cached.at < MK_CACHE_TTL) ||
+                        (retryOnFailure && mkLevelOf(id, enh))) levels.delete(enh);
+                }
+                if (!levels.size) continue;
+                mkItemInFlight.set(id, levels);
+                mkFetchItem(id, levels);
+                mkPumpItems();
+                return;
+            }
+        }
+
+        async function mkFetchItem(id, levels) {
+            let snapshot;
+            try { game.clearMarketCache(id); } catch { /* 缓存不可清理时仍尝试取数 */ }
+            const sentAt = performance.now();
+            mkItemLastTry.set(id, sentAt);
+            mkNextItemAt = sentAt + MK_ITEM_INTERVAL;
+            try { snapshot = await game.getMarketCache(id); } catch { /* 失败时按原策略重试 */ }
+            mkItemInFlight.delete(id);
+            if (!Array.isArray(snapshot?.levels)) {
+                for (const [enh, retryOnFailure] of levels) {
+                    if (retryOnFailure) mkScheduleRetry(id, enh);
+                }
+                return;
+            }
+            const available = new Set();
+            const at = Date.now();
+            snapshot.levels.forEach(function (lv, enh) {
+                if (!lv) return;
+                available.add(enh);
+                mkCache.set(id + ':' + enh, { lv, at });
             });
-        }
-
-        // 单物品强制刷新：清官方缓存后走 getMarketCache，服务端返回该物品最新快照。
-        // noDataFallback=true（全量快照缺底数）时，只有单物品接口也确认无该等级才标记无行情；
-        // 超时/失败则保留占位并延时重试，避免永久停在「获取市场数据中……」。
-        function mkForceItem(id, enh, key, noDataFallback) {
-            if (mkItemInFlight.has(key)) return;
-            if (Date.now() - (mkItemLastTry.get(key) || 0) < 5000) return;
-            mkItemLastTry.set(key, Date.now());
-            try { game.clearMarketCache(Number(id)); } catch (e0) { /* 忽略 */ }
-            const p = game.getMarketCache(Number(id)).then(function (s) {
-                mkItemInFlight.delete(key);
-                if (!s) {   // 超时/无响应：保留原显示，延时重试
-                    if (noDataFallback) mkScheduleRetry(id, enh, key);
-                    return;
-                }
-                if (!Array.isArray(s.levels) || !s.levels[enh]) {
-                    if (noDataFallback && mkBulkAt && Date.now() - mkBulkAt < MK_CACHE_TTL) mkMarkNoData(key);
-                    return;
-                }
-                mkCache.set(key, { lv: s.levels[enh], at: Date.now() });
+            mkConfirmedLevels.set(id, available);
+            document.querySelectorAll('.nek-market[data-nek-id="' + id + '"][data-nek-key]').forEach(function (el) {
+                const enh = Number(el.dataset.nekEnh) || 0;
+                if (!levels.has(enh)) levels.set(enh, false);
+            });
+            for (const enh of levels.keys()) {
+                const key = id + ':' + enh;
+                if (!available.has(enh)) mkCache.delete(key);
                 mkRenderKey(key);
-                mkRefreshId(id);   // 同物品其他等级若曾挂起/误判，随新快照一并恢复
-                document.dispatchEvent(new CustomEvent('nek-market-quote-updated', { detail: { id: Number(id) } }));
-            }).catch(function () {
-                mkItemInFlight.delete(key);
-                if (noDataFallback) mkScheduleRetry(id, enh, key);
-            });
-            mkItemInFlight.set(key, p);
+            }
+            document.dispatchEvent(new CustomEvent('nek-market-quote-updated', { detail: { id } }));
         }
 
         // 缺底数强刷失败后的延时重试：标记已离开 DOM 或已有底数则放弃
-        function mkScheduleRetry(id, enh, key) {
+        function mkScheduleRetry(id, enh) {
+            const key = id + ':' + enh;
             if (mkRetryTimers.has(key)) return;
             const t = setTimeout(function () {
                 mkRetryTimers.delete(key);
                 if (mkCache.has(key) || !document.querySelector('.nek-market[data-nek-key="' + key + '"]')) return;
-                mkForceItem(id, enh, key, true);
+                mkForceItem(id, enh, true);
             }, 6000);
             mkRetryTimers.set(key, t);
-        }
-
-        // 单物品快照到达后，重算同物品尚未就绪的标记（不额外发请求）
-        function mkRefreshId(id) {
-            document.querySelectorAll('.nek-market[data-nek-id="' + id + '"]').forEach(function (el) {
-                if (el.dataset.state !== 'ok') mkRefreshEl(el);
-            });
         }
 
         // 四行行情：行1 左一/右一，行2 刚交价/今日成，行3 库存成本，行4 下次刷新（倒计时单独维护）。
@@ -2767,7 +2808,12 @@
             const retry = mkRetryTimers.get(key);
             if (retry) { clearTimeout(retry); mkRetryTimers.delete(key); }
             document.querySelectorAll('.nek-market[data-nek-key="' + key + '"]').forEach(function (el) {
-                if (!c) { el.textContent = MK_FAILED; el.dataset.state = 'fail'; return; }
+                if (!c) {
+                    const [id, enh] = key.split(':').map(Number);
+                    el.textContent = mkMissingLevel(id, enh) ? MK_NODATA : MK_FAILED;
+                    el.dataset.state = 'fail';
+                    return;
+                }
                 el.dataset.state = 'ok';
                 el.innerHTML = mkLineHtml(c.lv, el.dataset.nekId);
             });
@@ -2788,16 +2834,20 @@
         // v1.44.4 单物品强刷修复（全量快照缺物品时不再直接判无行情）。
         window.__NEK_MARKET__ = {
             ensureBulk: function () { return mkEnsureBulk(); },
+            peek: mkLevelOf,
             quote: function (id, enh) {
-                const key = Number(id) + ':' + (Number(enh) || 0);
+                id = Number(id);
+                enh = Number(enh) || 0;
+                const key = id + ':' + enh;
                 const cached = mkCache.get(key);
-                if (cached) {
-                    if (Date.now() - cached.at >= MK_CACHE_TTL) mkForceItem(id, enh, key);
-                    return cached.lv || null;
+                const missing = mkMissingLevel(id, enh);
+                if (cached && !missing) {
+                    if (Date.now() - cached.at >= MK_CACHE_TTL) mkForceItem(id, enh);
+                    return cached.lv;
                 }
                 const lv = mkLevelOf(id, enh);
-                if (!lv) mkForceItem(id, enh, key, true);
-                return lv || null;
+                if (!lv && !missing) mkForceItem(id, enh, true);
+                return lv;
             }
         };
 
@@ -2814,7 +2864,7 @@
                 els.forEach(function (el) { el.textContent = '下次刷新：' + left + '秒'; });
                 if (left <= 0) {
                     const parts = key.split(':');
-                    mkForceItem(parts[0], Number(parts[1]) || 0, key);
+                    mkForceItem(parts[0], Number(parts[1]) || 0);
                 }
             };
             const t = setInterval(tick, 1000);
@@ -2827,25 +2877,31 @@
             const key = el.dataset.nekKey;
             if (!key) return;
             const parts = key.split(':');
-            const id = parts[0];
+            const id = Number(parts[0]);
             const enh = Number(parts[1]) || 0;
             const c = mkCache.get(key);
-            if (c && Date.now() - c.at < MK_CACHE_TTL) { mkRenderKey(key); return; }
+            const missing = mkMissingLevel(id, enh);
+            if (c && !missing && Date.now() - c.at < MK_CACHE_TTL) { mkRenderKey(key); return; }
             const snap = mkLevelOf(id, enh);
+            if (missing) {
+                if (!snap) mkCache.delete(key);
+                mkRenderKey(key);
+                return;
+            }
             if (!snap) {
                 mkEnsureBulk();   // 首次或全量过期 → 全量获取（到达后重算全部已挂载标记）
                 // 全量快照缺底数不等于无行情（实测：松露意面 id 5003 有求购/成交，
                 // 但全量 market_cache_all 漏了该物品）。先走单物品强刷确认；
                 // 只有强刷也查不到该等级，才标记「暂无市场行情」。
-                if (mkBulkAt && Date.now() - mkBulkAt < MK_CACHE_TTL && mkNoData(id, enh)) {
-                    mkForceItem(id, enh, key, true);
+                if (mkBulkAt && Date.now() - mkBulkAt < MK_CACHE_TTL) {
+                    mkForceItem(id, enh, true);
                 }
                 return;
             }
             mkEnsureBulk();   // 底数已过期时同步触发全量重拉（内部有 60s 节流）
             mkCache.set(key, { lv: snap, at: mkBulkAt || Date.now() });
             mkRenderKey(key);
-            if (Date.now() - (mkBulkAt || 0) >= MK_CACHE_TTL) mkForceItem(id, enh, key);
+            if (Date.now() - (mkBulkAt || 0) >= MK_CACHE_TTL) mkForceItem(id, enh);
         }
 
         function decorateMarketMarkers() {
@@ -6220,19 +6276,11 @@
                 try { doc.dispatchEvent(new CustomEvent('nek-stock-cost-updated', { detail: { id: Number(id) || 0 } })); }
                 catch { /* 不支持 CustomEvent 时不影响保存 */ }
             }
-            // 左一价 = 市场快照 levels[enh].sell_price（与物品说明中的「左一价」同口径）。
-            // 统一复用主脚本 __NEK_MARKET__.quote（含 v1.44.4 单物品强刷与 60s 缓存），
-            // 不再各自直读 marketCacheData 造轮子；API 缺失时回退直读缓存，保证增强脚本独立可跑。
+            // 左一价与物品说明使用同一行情入口。
             function leftPrice(id, enh) {
                 try {
-                    const api = window.__NEK_MARKET__;
-                    if (api && typeof api.quote === 'function') {
-                        const lv = api.quote(Number(id), Number(enh) || 0);
-                        return Number(lv?.sell_price) || 0;
-                    }
-                } catch { /* API 异常则回退直读缓存 */ }
-                try {
-                    return Number(env.game().marketCacheData.get(Number(id))?.levels?.[Number(enh) || 0]?.sell_price) || 0;
+                    const level = env.window.__NEK_MARKET__?.quote(Number(id), Number(enh) || 0);
+                    return Number(level?.sell_price) || 0;
                 } catch { return 0; }
             }
             const costKey = uid => 'nek_cost_items_v1:' + uid;
@@ -6337,7 +6385,7 @@
                     const allowed = new Set(choices.map(item => item.id));
                     let products = costProducts(uid).filter(id => allowed.has(id));
                     if (!costProducts(uid).length) products = [6103, 6113, 6123];
-                    let snapshot = null, substitutes = {}, quoteFn = null;
+                    let snapshot = null, substitutes = {};
                     try { substitutes = JSON.parse(storage.getItem('nek_cost_sub_v1:' + uid) || '{}') || {}; }
                     catch { substitutes = {}; }
                     const append = (parent, tag, cls, value) => {
@@ -6451,14 +6499,6 @@
                         drawTabs(); drawSub(); drawGrid();
                     }
                     pickBtn.addEventListener('click', e => { e.stopPropagation(); openPicker(pickBtn); });
-                    // 行情取数统一复用主脚本 v1.44.4 的缓存与单物品强刷修复，不再自己拉全量快照。
-                    function marketAdapter() {
-                        if (!quoteFn) return null;
-                        return { get: id => {
-                            const lv = quoteFn(id);
-                            return lv ? { levels: [lv] } : null;
-                        } };
-                    }
                     // ---- 库存成本：与物品菜单录入共用本地单件成本，缺失返回 null ----
                     function stockOf(id) {
                         const saved = warehouseCosts(uid)[String(id)];
@@ -6654,15 +6694,17 @@
                         render(null);
                         status.textContent = '正在读取市场行情…';
                         try {
-                            const api = window.__NEK_MARKET__;
-                            if (api && typeof api.ensureBulk === 'function') await api.ensureBulk();
+                            const api = env.window.__NEK_MARKET__;
+                            if (!api) {
+                                status.textContent = '未取得市场行情，请刷新重试。';
+                                return;
+                            }
+                            await api.ensureBulk();
                             if (!page.isConnected) return;
-                            quoteFn = id => {
-                                if (api && typeof api.quote === 'function') return api.quote(id, 0);
-                                try { return env.game().marketCacheData?.get(Number(id))?.levels?.[0] || null; }
-                                catch { return null; }
-                            };
-                            render(marketAdapter());
+                            render({ get(id) {
+                                const level = api.quote(id, 0);
+                                return level ? { levels: [level] } : null;
+                            } });
                             status.textContent = '按市场快照中的材料单价估算，单位为喵点。';
                         } catch {
                             if (page.isConnected) status.textContent = '未取得市场行情，请刷新重试。';
@@ -7286,11 +7328,11 @@
                     // 单物品强刷或全量快照更新后重绘：防抖合并，缺报价材料恢复行情后自动显示。
                     let quoteTimer = null;
                     doc.addEventListener('nek-market-quote-updated', () => {
-                        if (!page.isConnected || !quoteFn) return;
+                        if (!page.isConnected || !snapshot) return;
                         clearTimeout(quoteTimer);
                         quoteTimer = setTimeout(() => {
                             quoteTimer = null;
-                            if (page.isConnected && quoteFn) render(marketAdapter());
+                            if (page.isConnected && snapshot) render(snapshot);
                         }, 60);
                     });
                     load();
@@ -7477,7 +7519,7 @@
                 const cached = prices.get(id);
                 if (cached && now < cached.next) return cached.price;
                 // 全量刷新期间继续显示已有行情。行情缓存为空时等全量返回，再补查缺失物品。
-                if (bulkPending && (cached || !env.game()?.marketCacheData?.get(id)?.levels?.[0])) {
+                if (bulkPending && (cached || !market.peek(id, 0))) {
                     return cached?.price || null;
                 }
                 const quote = market.quote(id, 0);

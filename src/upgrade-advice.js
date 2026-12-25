@@ -128,7 +128,7 @@ function createNekUpgradeAdvice(env) {
         const cached = prices.get(id);
         if (cached && now < cached.next) return cached.price;
         // 全量刷新期间继续显示已有行情。行情缓存为空时等全量返回，再补查缺失物品。
-        if (bulkPending && (cached || !env.game()?.marketCacheData?.get(id)?.levels?.[0])) {
+        if (bulkPending && (cached || !market.peek(id, 0))) {
             return cached?.price || null;
         }
         const quote = market.quote(id, 0);

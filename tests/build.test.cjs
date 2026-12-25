@@ -294,22 +294,121 @@ test('云同步研究队列：覆盖与比对均按实时等级丢弃已完成�
     assert.deepEqual(alive({ UI: { researchInfo: null }, game: null }), ['done', 'next', 'other', 'legacy']);
 });
 
-test('市场行情：全量快照缺底数时先单物品强刷确认，不直接判无行情', () => {
+function setupMarketQuotes(lookup) {
     const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8').replace(/\r\n/g, '\n');
-    // 缺底数分支：走带 fallback 的单物品强刷，不再直接写死「暂无市场行情」
-    assert.match(script, /mkForceItem\(id, enh, key, true\)/);
-    assert.doesNotMatch(script, /if \(mkBulkAt && Date\.now\(\) - mkBulkAt < MK_CACHE_TTL && mkNoData\(id, enh\)\) \{\s*\n\s*mkMarkNoData\(key\);/);
-    // 只有强刷返回仍无该等级才落终态；超时/失败延时重试，避免永久挂「获取中」
-    assert.match(script, /function mkForceItem\(id, enh, key, noDataFallback\)/);
-    assert.match(script, /if \(noDataFallback && mkBulkAt && Date\.now\(\) - mkBulkAt < MK_CACHE_TTL\) mkMarkNoData\(key\)/);
-    assert.match(script, /function mkScheduleRetry\(id, enh, key\)/);
-    assert.match(script, /\}, 6000\);/);
-    // 单物品快照到达后恢复同物品其他等级；成功渲染时清掉重试定时器
-    assert.match(script, /function mkRefreshId\(id\)/);
-    assert.match(script, /mkRefreshId\(id\);\s*\/\/ 同物品其他等级/);
-    assert.match(script, /clearTimeout\(retry\); mkRetryTimers\.delete\(key\)/);
-    // 注释保留实测来源，便于回归
-    assert.match(script, /松露意面 id 5003/);
+    const start = script.indexOf('        const MK_DWELL =');
+    const end = script.indexOf('        // 页面加载后先拉一次全量行情', start);
+    assert.ok(start > 0 && end > start);
+    let now = 0, enabled = true, timerId = 0;
+    const timers = new Map(), sent = [], markers = [];
+    const bulk = new Map([[1000, { levels: [{ sell_price: 1 }] }]]);
+    const game = {
+        marketCacheData: new Map(),
+        loadMarketCache() {
+            this.marketCacheData = new Map(bulk);
+            return Promise.resolve(this.marketCacheData);
+        },
+        clearMarketCache(id) { this.marketCacheData.delete(id); },
+        async getMarketCache(id) {
+            sent.push([id, now]);
+            const snapshot = await lookup(id);
+            if (snapshot) this.marketCacheData.set(id, snapshot);
+            return snapshot;
+        }
+    };
+    function select(selector) {
+        if (selector.endsWith('.nek-mk-next')) return [];
+        const id = selector.match(/\[data-nek-id="(\d+)"\]/)?.[1];
+        const key = selector.match(/\[data-nek-key="([\d:]+)"\]/)?.[1];
+        return markers.filter(el => (!id || el.dataset.nekId === id) && (!key || el.dataset.nekKey === key));
+    }
+    const ctx = vm.createContext({
+        window: {}, game, fmt: String,
+        document: { querySelectorAll: select, querySelector: s => select(s)[0], addEventListener() {}, dispatchEvent() {} },
+        CustomEvent: function () {},
+        isEnabled: () => true, isMarketEnabled: () => enabled,
+        Date: { now: () => 100000 + now }, performance: { now: () => now },
+        setTimeout(fn, delay) { timers.set(++timerId, { at: now + delay, fn }); return timerId; },
+        clearTimeout: id => timers.delete(id), setInterval: () => ++timerId, clearInterval() {}
+    });
+    vm.runInContext(script.slice(start, end), ctx);
+    const settle = () => new Promise(resolve => setImmediate(resolve));
+    async function advance(ms) {
+        await settle();
+        const end = now + ms;
+        for (;;) {
+            const next = [...timers].sort((a, b) => a[1].at - b[1].at)[0];
+            if (!next || next[1].at > end) break;
+            const [id, { at, fn }] = next;
+            now = at;
+            timers.delete(id);
+            fn();
+            await settle();
+        }
+        now = end;
+    }
+    function showQuote(id, enh) {
+        const marker = {
+            dataset: { nekId: String(id), nekEnh: String(enh), nekKey: id + ':' + enh },
+            textContent: '获取市场数据中……'
+        };
+        markers.push(marker);
+        ctx.mkRefreshEl(marker);
+        return marker;
+    }
+    return { ...ctx.window.__NEK_MARKET__, advance, showQuote, sent, bulk, disable: () => { enabled = false; } };
+}
+
+test('市场行情：单品请求全局间隔两秒，同一物品的等待和在途请求合并', async () => {
+    const price = { sell_price: 40 };
+    let resolveFirst;
+    const first = new Promise(resolve => { resolveFirst = resolve; });
+    const market = setupMarketQuotes(id => id === 10 ? first : { levels: [price, price] });
+    await market.ensureBulk();
+    market.quote(10, 0);
+    market.quote(10, 1);
+    market.quote(11, 0);
+    market.quote(11, 1);
+    market.quote(12, 0);
+    assert.deepEqual(market.sent, [[10, 0]]);
+    await market.advance(1999);
+    assert.deepEqual(market.sent, [[10, 0]]);
+    await market.advance(2001);
+    assert.deepEqual(market.sent, [[10, 0], [11, 2000], [12, 4000]]);
+    resolveFirst({ levels: [price, price] });
+    await market.advance(0);
+    assert.equal(market.quote(10, 1), price);
+    assert.equal(market.quote(11, 1), price);
+    market.quote(13, 0);
+    market.disable();
+    market.quote(14, 0);
+    await market.advance(6000);
+    assert.deepEqual(market.sent, [[10, 0], [11, 2000], [12, 4000]]);
+});
+
+test('市场行情：超时可重试，确认无报价后停止单品请求，后续快照可恢复报价', async () => {
+    let attempts = 0;
+    const market = setupMarketQuotes(() => ++attempts === 1 ? null : { levels: [] });
+    await market.ensureBulk();
+    const marker = market.showQuote(10, 2);
+    await market.advance(5999);
+    assert.deepEqual(market.sent, [[10, 0]]);
+    assert.equal(marker.textContent, '获取市场数据中……');
+    await market.advance(1);
+    assert.deepEqual(market.sent, [[10, 0], [10, 6000]]);
+    assert.equal(marker.textContent, '暂无市场行情');
+    await market.advance(120000);
+    assert.equal(market.quote(10, 2), null);
+    assert.equal(market.quote(10, 1), null);
+    assert.equal(market.showQuote(10, 2).textContent, '暂无市场行情');
+    assert.equal(market.showQuote(10, 1).textContent, '暂无市场行情');
+    assert.equal(market.sent.length, 2);
+    const price = { sell_price: 40 };
+    market.bulk.set(10, { levels: [null, null, price] });
+    await market.ensureBulk();
+    assert.equal(market.quote(10, 2), price);
+    assert.equal(marker.dataset.state, 'ok');
+    assert.equal(market.sent.length, 2);
 });
 
 test('库存成本：浮窗三按钮、悬停行情新增行、成本表列与小计差额', () => {
@@ -344,16 +443,20 @@ test('库存成本：浮窗三按钮、悬停行情新增行、成本表列与�
     // 行情取数复用主脚本 API，不再在成本页另拉全量快照
     assert.match(script, /window\.__NEK_MARKET__ = \{/);
     assert.match(script, /ensureBulk: function \(\) \{ return mkEnsureBulk\(\); \}/);
-    assert.match(script, /api && typeof api\.quote === 'function'\) return api\.quote\(id, 0\)/);
+    assert.match(script, /await api\.ensureBulk\(\)/);
+    assert.match(script, /const level = api\.quote\(id, 0\)/);
+    assert.match(script, /peek: mkLevelOf/);
+    assert.match(script, /bulkPending && \(cached \|\| !market\.peek\(id, 0\)\)/);
     assert.match(script, /document\.dispatchEvent\(new CustomEvent\('nek-market-quote-updated'/);
     assert.match(script, /doc\.addEventListener\('nek-market-quote-updated'/);
-    assert.doesNotMatch(script, /const market = await env\.game\(\)\.loadMarketCache\(true\)/);
+    const enhancements = script.split('// NEK_ENHANCEMENTS_START')[1].split('// NEK_ENHANCEMENTS_END')[0];
+    assert.doesNotMatch(enhancements, /\b(?:marketCacheData|loadMarketCache|getMarketCache|clearMarketCache)\b/);
 });
 
 test('悬停行情渲染：库存成本读取本地值，缺失显示缺报价', () => {
     const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8').replace(/\r\n/g, '\n');
     const stockStart = script.indexOf('        function mkStockCost(id) {');
-    const stockEnd = script.indexOf('        // 全量快照中是否缺少', stockStart);
+    const stockEnd = script.indexOf('        function mkForceItem(', stockStart);
     const lineStart = script.indexOf('        function mkLineHtml(lv, id) {');
     const lineEnd = script.indexOf('        // 渲染某 key 的全部挂载标记', lineStart);
     assert.ok(stockStart > 0 && stockEnd > stockStart && lineStart > stockEnd && lineEnd > lineStart);
@@ -610,10 +713,8 @@ test('v1.57：库存核算交互细化——装备分类/左一价标识/借贷�
     // 单价浮窗：只有一个输入框 + 左一价自动填入 + 来源标识；预警独立入口。
     assert.match(script, /function openInventoryEditor\(uid, id, batch\)/);
     assert.match(script, /quote = Number\(leftPrice\(id, 0\)\) \|\| 0;/);
-    // 左一价统一复用主脚本 __NEK_MARKET__.quote（含 v1.44.4 单物品强刷），不再直读缓存造轮子；API 缺失才回退。
-    assert.match(script, /function leftPrice\(id, enh\) \{[\s\S]{0,220}api\.quote\(Number\(id\), Number\(enh\) \|\| 0\)/);
-    assert.match(script, /const lv = api\.quote\(Number\(id\), Number\(enh\) \|\| 0\);[\s\S]{0,80}Number\(lv\?\.sell_price\) \|\| 0;/);
-    assert.match(script, /return Number\(env\.game\(\)\.marketCacheData\.get\(Number\(id\)\)\?\.levels/);
+    // 库存核算的左一价通过统一行情入口读取。
+    assert.match(script, /function leftPrice\(id, enh\) \{\s*try \{\s*const level = env\.window\.__NEK_MARKET__\?\.quote\(Number\(id\), Number\(enh\) \|\| 0\);\s*return Number\(level\?\.sell_price\) \|\| 0;/);
     assert.match(script, /markSource\('auto'\)/);
     assert.match(script, /markSource\('saved'\)/);
     assert.match(script, /'已自动填入市场左一价（尚未录入）'/);

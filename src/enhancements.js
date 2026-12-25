@@ -3201,19 +3201,11 @@ function createNekEnhancements(env) {
         try { doc.dispatchEvent(new CustomEvent('nek-stock-cost-updated', { detail: { id: Number(id) || 0 } })); }
         catch { /* 不支持 CustomEvent 时不影响保存 */ }
     }
-    // 左一价 = 市场快照 levels[enh].sell_price（与物品说明中的「左一价」同口径）。
-    // 统一复用主脚本 __NEK_MARKET__.quote（含 v1.44.4 单物品强刷与 60s 缓存），
-    // 不再各自直读 marketCacheData 造轮子；API 缺失时回退直读缓存，保证增强脚本独立可跑。
+    // 左一价与物品说明使用同一行情入口。
     function leftPrice(id, enh) {
         try {
-            const api = window.__NEK_MARKET__;
-            if (api && typeof api.quote === 'function') {
-                const lv = api.quote(Number(id), Number(enh) || 0);
-                return Number(lv?.sell_price) || 0;
-            }
-        } catch { /* API 异常则回退直读缓存 */ }
-        try {
-            return Number(env.game().marketCacheData.get(Number(id))?.levels?.[Number(enh) || 0]?.sell_price) || 0;
+            const level = env.window.__NEK_MARKET__?.quote(Number(id), Number(enh) || 0);
+            return Number(level?.sell_price) || 0;
         } catch { return 0; }
     }
     const costKey = uid => 'nek_cost_items_v1:' + uid;
@@ -3318,7 +3310,7 @@ function createNekEnhancements(env) {
             const allowed = new Set(choices.map(item => item.id));
             let products = costProducts(uid).filter(id => allowed.has(id));
             if (!costProducts(uid).length) products = [6103, 6113, 6123];
-            let snapshot = null, substitutes = {}, quoteFn = null;
+            let snapshot = null, substitutes = {};
             try { substitutes = JSON.parse(storage.getItem('nek_cost_sub_v1:' + uid) || '{}') || {}; }
             catch { substitutes = {}; }
             const append = (parent, tag, cls, value) => {
@@ -3432,14 +3424,6 @@ function createNekEnhancements(env) {
                 drawTabs(); drawSub(); drawGrid();
             }
             pickBtn.addEventListener('click', e => { e.stopPropagation(); openPicker(pickBtn); });
-            // 行情取数统一复用主脚本 v1.44.4 的缓存与单物品强刷修复，不再自己拉全量快照。
-            function marketAdapter() {
-                if (!quoteFn) return null;
-                return { get: id => {
-                    const lv = quoteFn(id);
-                    return lv ? { levels: [lv] } : null;
-                } };
-            }
             // ---- 库存成本：与物品菜单录入共用本地单件成本，缺失返回 null ----
             function stockOf(id) {
                 const saved = warehouseCosts(uid)[String(id)];
@@ -3635,15 +3619,17 @@ function createNekEnhancements(env) {
                 render(null);
                 status.textContent = '正在读取市场行情…';
                 try {
-                    const api = window.__NEK_MARKET__;
-                    if (api && typeof api.ensureBulk === 'function') await api.ensureBulk();
+                    const api = env.window.__NEK_MARKET__;
+                    if (!api) {
+                        status.textContent = '未取得市场行情，请刷新重试。';
+                        return;
+                    }
+                    await api.ensureBulk();
                     if (!page.isConnected) return;
-                    quoteFn = id => {
-                        if (api && typeof api.quote === 'function') return api.quote(id, 0);
-                        try { return env.game().marketCacheData?.get(Number(id))?.levels?.[0] || null; }
-                        catch { return null; }
-                    };
-                    render(marketAdapter());
+                    render({ get(id) {
+                        const level = api.quote(id, 0);
+                        return level ? { levels: [level] } : null;
+                    } });
                     status.textContent = '按市场快照中的材料单价估算，单位为喵点。';
                 } catch {
                     if (page.isConnected) status.textContent = '未取得市场行情，请刷新重试。';
@@ -4267,11 +4253,11 @@ function createNekEnhancements(env) {
             // 单物品强刷或全量快照更新后重绘：防抖合并，缺报价材料恢复行情后自动显示。
             let quoteTimer = null;
             doc.addEventListener('nek-market-quote-updated', () => {
-                if (!page.isConnected || !quoteFn) return;
+                if (!page.isConnected || !snapshot) return;
                 clearTimeout(quoteTimer);
                 quoteTimer = setTimeout(() => {
                     quoteTimer = null;
-                    if (page.isConnected && quoteFn) render(marketAdapter());
+                    if (page.isConnected && snapshot) render(snapshot);
                 }, 60);
             });
             load();
