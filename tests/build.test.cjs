@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { Document } = require('./helpers/dom.cjs');
 const root = path.resolve(__dirname, '..');
 
 test('安装文件与模块源码一致，入口、版本号和单次初始化完整', () => {
@@ -18,9 +19,9 @@ test('安装文件与模块源码一致，入口、版本号和单次初始化�
     assert.equal((script.match(/\/\/ NEK_ENHANCEMENTS_END/g) || []).length, 1);
     assert.equal((script.match(/nekEnhancements\.init\(\);/g) || []).length, 1);
     assert.equal((script.match(/function \(\) \{ nekEnhancements\.decorate\(\); \}/g) || []).length, 1);
-    assert.match(script, /@version\s+1\.61\.1\n/);
-    assert.match(script, /@description\s+v1\.61\.1：/);
-    assert.match(script, /const CURRENT_VERSION = '1\.61\.1';/);
+    assert.match(script, /@version\s+1\.61\.2\n/);
+    assert.match(script, /@description\s+v1\.61\.2：/);
+    assert.match(script, /const CURRENT_VERSION = '1\.61\.2';/);
     // 物品菜单「库存核算」入口与选择物品浮层共用原料提示（防止再次漏接）
     assert.match(script, /if \(addedNow\) showInventoryAddedInfo\(uid, id, addedNow\.qty, addedNow\.price, addedNow\.sourceKind\)/);
     assert.match(script, /function cloudChoice\(title, message, confirmText, cancelText\)/);
@@ -52,6 +53,57 @@ test('经验效率/目标等级/快捷按钮四类界面共用组件，满级保
     // 点击计算读实时口径，并保留行动面板复用时的越级动态判定
     assert.match(script, /typeof eff\._nekOverHintFn === 'function'/);
     assert.match(script, /overHintFn: function \(\) \{[\s\S]{0,300}getOverLevelState\(action\)/);
+});
+
+test('经验与升级计算表单在同一行动详情重建后复用，切换行动时重置', () => {
+    const script = fs.readFileSync(path.join(root, '银河猫娘放置小助手.user.js'), 'utf8');
+    const start = script.indexOf('        function syncEffBlock(opts) {');
+    const end = script.indexOf('        function decorateModal(', start);
+    const document = new Document();
+    const create = document.createElement.bind(document);
+    function child(parent, tag, className) {
+        const node = create(tag);
+        node.className = className;
+        return parent.appendChild(node);
+    }
+    document.createElement = tag => {
+        const node = create(tag);
+        Object.defineProperty(node, 'innerHTML', { set: () => child(node, 'span', 'nek-eff-val') });
+        node.insertAdjacentHTML = () => {
+            const row = child(node, 'div', 'nek-target-row');
+            child(row, 'input', 'nek-target-input');
+            child(node, 'div', 'nek-target-result');
+        };
+        return node;
+    };
+    let bindings = 0;
+    const sync = vm.runInNewContext('const calcBlocks = new WeakMap();\n' + script.slice(start, end) + '\nsyncEffBlock', {
+        document, game: { character: { uid: 1 } }, bindTargetCalc: () => { bindings++; }
+    });
+    const host = child(document.body, 'div', 'cooking-detail');
+    const placeRepeat = () => {
+        const anchor = child(host, 'div', 'modal-action-repeat');
+        anchor.before = element => host.insertBefore(element, anchor);
+        return anchor;
+    };
+    const options = { host, anchor: placeRepeat(), actionKey: 10, type: 7, withTarget: true, perEff: 50, effDisp: '1,500 点/分钟' };
+    const block = sync(options);
+    const input = block.querySelector('.nek-target-input');
+    input.value = '70';
+    block.querySelector('.nek-target-result').textContent = '需执行 12 次';
+    host.replaceChildren();
+    options.anchor = placeRepeat();
+    assert.equal(sync(options), block);
+    assert.equal(block.nextElementSibling, options.anchor);
+    assert.equal(block.querySelector('.nek-target-input'), input);
+    assert.equal(input.value, '70');
+    assert.equal(block.querySelector('.nek-target-result').textContent, '需执行 12 次');
+    const before = document.mutations;
+    assert.equal(sync(options), block);
+    assert.equal(document.mutations, before);
+    assert.equal(bindings, 1);
+    assert.notEqual(sync({ ...options, actionKey: 11 }), block);
+    assert.equal(bindings, 2);
 });
 
 test('游戏 v1205 更新适配：error 对象摊平、收菜判断兼容新版地块结构', () => {
